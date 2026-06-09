@@ -84,11 +84,11 @@
 
 ### 用户故事 2 测试
 
-- [ ] T035 [P] [US2] 在 tests/integration/test_builtin_plugins.py 中编写内置插件扫描测试
-- [ ] T036 [P] [US2] 在 tests/integration/test_scan_workflow.py 中编写扫描工作流集成测试
-- [ ] T037 [P] [US2] 在 tests/performance/test_large_scan.py 中编写大扫描流式与取消基准测试
-- [ ] T038 [P] [US2] 在 tests/ui/test_results_panel.py 中编写结果面板 UI 冒烟测试
-- [ ] T039 [US2] 运行 US2 测试并确认实现前失败：uv run pytest tests/integration/test_builtin_plugins.py tests/integration/test_scan_workflow.py tests/performance/test_large_scan.py tests/ui/test_results_panel.py -v
+- [X] T035 [P] [US2] 在 tests/integration/test_builtin_plugins.py 中编写内置插件扫描测试
+- [X] T036 [P] [US2] 在 tests/integration/test_scan_workflow.py 中编写扫描工作流集成测试
+- [X] T037 [P] [US2] 在 tests/performance/test_large_scan.py 中编写大扫描流式与取消基准测试
+- [X] T038 [P] [US2] 在 tests/ui/test_results_panel.py 中编写结果面板 UI 冒烟测试
+- [X] T039 [US2] 运行 US2 测试并确认实现前失败：uv run pytest tests/integration/test_builtin_plugins.py tests/integration/test_scan_workflow.py tests/performance/test_large_scan.py tests/ui/test_results_panel.py -v
 
 ### 用户故事 2 实现
 
