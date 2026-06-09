@@ -1,92 +1,64 @@
-# Windows Cleanup Assistant Design
+# Windows 清理助手设计说明
 
-## Goal
+## 目标
 
-Build a Windows desktop cleanup assistant that scans temporary files, junk
-files, third-party caches, update leftovers, installer caches, logs, crash
-dumps, and suspected obsolete registry entries. The product prioritizes safety:
-users review categorized findings, adjust strategy, confirm selected file
-cleanup actions, and inspect a durable operation log.
+构建一个 Windows 桌面清理助手，用于扫描临时文件、垃圾文件、第三方缓存、更新残留、
+安装器缓存、日志、崩溃转储，以及疑似废弃注册表项。产品以安全为第一目标：用户先
+查看分类结果，再调整策略、确认选中对象、执行文件清理，并查看持久化操作日志。
 
-## Confirmed Decisions
+## 已确认决策
 
-- Registry cleanup is conservative: the first release scans and displays
-  suspected obsolete registry entries but does not delete or mutate registry
-  keys.
-- Cleanup coverage is broad, closer to CCleaner and Wise Disk Cleaner than a
-  minimal temporary-file-only tool.
-- The UI uses PySide6/Qt Widgets.
-- The Python environment uses `uv`, a project-local `.venv`, and PyInstaller
-  for Windows packaging.
-- The architecture is plugin-based so new cleanup categories can be added
-  without changing the deletion engine or UI event loop.
-- Python code must prefer performant implementations on hot paths and prove
-  performance-sensitive behavior with measurable checks.
+- 注册表清理采取保守策略：第一版只扫描和展示疑似废弃注册表项，不删除、不修改。
+- 清理覆盖范围较完整，接近 CCleaner 和 Wise Disk Cleaner，而非仅清理临时目录。
+- UI 使用 PySide6/Qt Widgets。
+- Python 环境使用 `uv`、项目本地 `.venv`，Windows 打包使用 PyInstaller。
+- 架构采用插件化规则体系，新增清理类别不应修改删除引擎或 UI 事件循环。
+- Python 热路径实现倾向性能更优方案，性能敏感行为必须有可度量检查。
 
-## Architecture
+## 架构
 
-The application is split into five major areas:
+系统分为五个主要部分：
 
-- **Core domain**: shared data models for cleanup candidates, safety classes,
-  scan results, cleanup plans, execution results, and log events.
-- **Plugin system**: cleanup rule plugins discover candidates and classify risk.
-  Plugins cannot delete files or mutate the registry.
-- **Policy engine**: user strategy controls which plugins run, which findings
-  are selected by default, which risk classes are allowed, and which files are
-  excluded by age, path, or permission constraints.
-- **Execution engine**: converts selected candidates into a cleanup plan,
-  requests final confirmation, deletes only approved file candidates, handles
-  partial failure, and records all outcomes.
-- **PySide6 UI**: presents a modern Windows tool layout with category
-  navigation, scan results, strategy controls, progress/cancel actions, and
-  operation logs.
+- **核心领域层**：清理候选项、安全等级、扫描结果、清理计划、执行结果和日志事件。
+- **插件系统**：规则插件负责发现候选项并分类风险；插件不能删除文件或修改注册表。
+- **策略引擎**：根据用户策略决定启用哪些插件、哪些发现项默认选中、允许的风险等级、
+  需要排除的文件年龄、路径和权限边界。
+- **执行引擎**：把用户确认的候选项转换为清理计划，执行文件删除，处理部分失败并记录日志。
+- **PySide6 UI**：提供类别导航、扫描结果、策略控制、进度/取消和日志查看。
 
-## Data Flow
+## 数据流
 
-1. User edits or accepts the current cleanup strategy.
-2. Scan coordinator runs enabled plugins in background workers.
-3. Plugins stream cleanup candidates with category, size estimate, risk class,
-   evidence, and required permissions.
-4. Policy engine filters candidates and determines default selection state.
-5. UI displays grouped results and allows user review.
-6. Execution engine builds a cleanup plan from confirmed file candidates.
-7. Cleanup runs in cancellable background work and writes structured logs.
-8. UI presents freed space, skipped items, failures, and the log location.
+1. 用户编辑或接受当前清理策略。
+2. 扫描协调器在后台 worker 中运行启用的插件。
+3. 插件流式产出候选项，包含类别、大小估算、风险等级、依据和所需权限。
+4. 策略引擎过滤候选项并决定默认选中状态。
+5. UI 分组展示结果并允许用户审查。
+6. 执行引擎根据用户确认的文件候选项生成清理计划。
+7. 清理在可取消后台任务中运行，并写入结构化日志。
+8. UI 展示释放空间、跳过项、失败项和日志位置。
 
-Registry findings stop at step 5 in the first release because they are read-only.
+第一版注册表发现项停留在第 5 步，因为它们是只读项。
 
-## Error Handling
+## 错误处理
 
-The system treats failures as item-level results wherever possible. Locked
-files, missing permissions, disappeared paths, path traversal ambiguity,
-junctions, symlinks, and active application caches are reported without stopping
-unrelated cleanup work. Protected or ambiguous items fall back to Review or
-Read-only safety classes. Any elevated-permission need is surfaced before
-execution.
+系统尽量把错误降级为单项结果。锁定文件、权限不足、路径消失、路径穿越风险、junction、
+symlink、活动应用缓存等都应报告出来，而不阻塞无关清理项。受保护或模糊项必须回退到
+“需审查”或“只读”。任何需要提权的操作都必须在执行前提示。
 
-## Performance Design
+## 性能设计
 
-Scanning must stream results and avoid holding entire directory trees in memory.
-Large filesystem traversal uses iterators, batching, cancellable checkpoints,
-and minimal metadata probes. UI updates are throttled so large scans do not
-freeze the event loop. Repeated expensive discovery, such as known application
-cache roots, can be cached when invalidation is clear. Performance-sensitive
-changes require benchmarks or measurable tests for large directory scans and UI
-responsiveness.
+扫描必须流式产出结果，避免把整个目录树载入内存。大规模文件遍历使用迭代器、批处理、
+取消检查点和最少必要元数据探测。UI 更新限频，避免大扫描压垮事件循环。可安全失效的
+昂贵发现结果可以缓存。性能敏感变更需要基准或可度量测试，覆盖大目录扫描和 UI 响应。
 
-## Testing Strategy
+## 测试策略
 
-The project uses test-first implementation for core behavior. Unit tests cover
-models, plugin contracts, policy filtering, safety classification, plan
-generation, logging, and execution decisions. Integration tests use temporary
-directories and mocked Windows boundaries to validate scan, classify, confirm,
-delete, and log flows. UI smoke validation verifies the primary PySide6
-workflow. Static checks cover formatting, linting, and typing. Performance
-checks guard large scan behavior and prevent obvious regressions.
+核心行为采用测试优先。单元测试覆盖模型、插件契约、策略过滤、安全分类、计划生成、
+日志和执行决策。集成测试使用临时目录和 mock 的 Windows 边界验证扫描、分类、确认、
+删除和日志闭环。UI 冒烟测试验证 PySide6 主流程。静态检查覆盖格式化、lint 和类型。
+性能检查守住大扫描与取消行为。
 
-## Git Workflow
+## Git 工作流
 
-Project governance lives on the main branch. Feature work uses a Spec Kit
-feature branch. Commits should be small and coherent: constitution/template
-updates, specification artifacts, planning artifacts, implementation increments,
-and verification fixes are committed separately when practical.
+项目治理文档保留在主分支。功能开发使用 Spec Kit 功能分支。提交应小而清晰：宪章与
+模板更新、规格产物、计划产物、实现增量和验证修复尽量分别提交。

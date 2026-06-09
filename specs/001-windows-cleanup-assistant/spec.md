@@ -1,187 +1,161 @@
-# Feature Specification: Windows Cleanup Assistant
+# 功能规格：Windows 清理助手
 
-**Feature Branch**: `001-windows-cleanup-assistant`
+**功能分支**：`001-windows-cleanup-assistant`
 
-**Created**: 2026-06-09
+**创建日期**：2026-06-09
 
-**Status**: Draft
+**状态**：草案
 
-**Input**: User description: "Build a plugin-based Windows cleanup assistant for temporary files, junk files, third-party caches, update leftovers, installer caches, logs, crash dumps, and suspected obsolete registry entries. Users can configure cleanup strategy, scan, review categorized results, confirm selected cleanup objects, delete approved file objects, and review logs. Registry findings are scan-only in the first release. The project is governed by Spec Kit, Superpowers, Codex, Git, Python/Windows UI best practices, and performance-focused Python constraints."
+**输入**：构建一个插件化 Windows 清理助手，覆盖临时文件、垃圾文件、第三方缓存、
+更新残留、安装器缓存、日志、崩溃转储和疑似废弃注册表项。用户可以配置清理策略、
+扫描、审查分类结果、确认选中的清理对象、删除已批准的文件对象并查看日志。第一版
+注册表发现项只扫描不删除。项目受 Spec Kit、Superpowers、Codex、Git、Python/Windows
+界面最佳实践和 Python 性能优先约束驱动。
 
-## User Scenarios & Testing *(mandatory)*
+## 用户场景与测试
 
-### User Story 1 - Configure Cleanup Strategy (Priority: P1)
+### 用户故事 1 - 配置清理策略（优先级：P1）
 
-A Windows user opens the application and reviews a clear strategy panel before
-scanning. They can enable or disable cleanup categories, choose whether
-categories are selected by default, set risk tolerance, skip recently modified
-files, and choose preview-only behavior.
+Windows 用户在扫描前打开应用并查看清晰的策略面板。用户可以启用或禁用清理类别，
+选择类别是否默认选中，设置风险容忍度，跳过近期修改文件，并选择仅预览模式。
 
-**Why this priority**: A cleanup tool is only safe if users understand and
-control what will be scanned and selected.
+**优先原因**：清理工具只有在用户理解并控制扫描和默认选择行为时才足够安全。
 
-**Independent Test**: Can be tested by changing strategy settings, saving them,
-reopening the application, and verifying the next scan uses the selected rules.
+**独立测试**：修改策略设置、保存、重新打开应用，并验证下一次扫描使用所选规则。
 
-**Acceptance Scenarios**:
+**验收场景**：
 
-1. **Given** default settings, **When** the user opens the strategy panel, **Then** high-risk and read-only categories are not selected for cleanup by default.
-2. **Given** a user changes category and risk settings, **When** the settings are saved, **Then** the application applies those settings to the next scan.
-3. **Given** preview-only mode is enabled, **When** cleanup results are reviewed, **Then** the application does not offer destructive execution.
-
----
-
-### User Story 2 - Scan and Review Categorized Findings (Priority: P1)
-
-A user starts a scan and watches results appear by category with size estimates,
-risk class, reason, and recommended action. The user can filter results,
-inspect details, and cancel the scan without losing results already found.
-
-**Why this priority**: Scan and review is the central safety workflow and must
-deliver value before any deletion exists.
-
-**Independent Test**: Can be tested by running a scan against known temporary
-test data and verifying grouped, explained, cancellable results.
-
-**Acceptance Scenarios**:
-
-1. **Given** enabled cleanup categories, **When** the user starts a scan, **Then** findings appear grouped by category with size, risk, and reason.
-2. **Given** a scan is running, **When** the user cancels it, **Then** the scan stops safely and keeps completed findings visible.
-3. **Given** a suspected obsolete registry entry is found, **When** results are displayed, **Then** it is marked read-only and cannot be selected for deletion.
+1. **假如** 使用默认设置，**当** 用户打开策略面板，**那么** 高风险和只读类别不会默认选中。
+2. **假如** 用户修改类别和风险设置，**当** 设置保存，**那么** 应用会在下一次扫描中应用这些设置。
+3. **假如** 开启仅预览模式，**当** 用户审查清理结果，**那么** 应用不会提供破坏性执行入口。
 
 ---
 
-### User Story 3 - Confirm and Execute Safe File Cleanup (Priority: P2)
+### 用户故事 2 - 扫描并审查分类发现项（优先级：P1）
 
-A user selects reviewed file findings, sees a cleanup summary, confirms the
-operation, and the application deletes only approved file objects while showing
-progress and item-level results.
+用户启动扫描后，可以看到结果按类别逐步出现，并带有大小估算、风险等级、原因和建议
+操作。用户可以过滤结果、查看详情，并在不丢失已完成结果的情况下取消扫描。
 
-**Why this priority**: Cleanup execution provides the main user value but must
-depend on the safer scan-and-review flow.
+**优先原因**：扫描与审查是核心安全流程，在删除能力之前就能独立提供价值。
 
-**Independent Test**: Can be tested by creating disposable files, selecting
-them after scan, confirming cleanup, and verifying only selected files are
-deleted.
+**独立测试**：对已知临时测试数据运行扫描，并验证结果分组、解释、可取消和注册表只读。
 
-**Acceptance Scenarios**:
+**验收场景**：
 
-1. **Given** scan results with selectable file findings, **When** the user selects items and requests cleanup, **Then** a final confirmation summary is shown before deletion.
-2. **Given** cleanup is confirmed, **When** execution runs, **Then** only approved file findings are deleted and registry findings are skipped.
-3. **Given** one selected file cannot be deleted, **When** cleanup continues, **Then** the failure is recorded and unrelated selected files continue processing.
+1. **假如** 已启用清理类别，**当** 用户启动扫描，**那么** 发现项会按类别显示，并包含大小、风险和原因。
+2. **假如** 扫描正在运行，**当** 用户取消扫描，**那么** 扫描安全停止并保留已完成结果。
+3. **假如** 发现疑似废弃注册表项，**当** 结果显示，**那么** 它被标记为只读且不能选择删除。
 
 ---
 
-### User Story 4 - Review Cleanup Logs and Outcomes (Priority: P2)
+### 用户故事 3 - 确认并执行安全文件清理（优先级：P2）
 
-A user reviews a history of scans and cleanup runs, including completed items,
-skipped items, failed items, freed space, strategy used, and log location.
+用户选择已审查的文件发现项，查看清理摘要，确认操作后，应用只删除已批准的文件对象，
+并展示进度和单项结果。
 
-**Why this priority**: Users need trust, accountability, and diagnostics for
-destructive operations.
+**优先原因**：清理执行提供主要用户价值，但必须依赖更安全的扫描与审查流程。
 
-**Independent Test**: Can be tested by running scan and cleanup flows, then
-verifying the history shows accurate outcomes.
+**独立测试**：创建可丢弃文件，扫描后选中它们，确认清理，并验证只有选中文件被删除。
 
-**Acceptance Scenarios**:
+**验收场景**：
 
-1. **Given** a completed scan, **When** the user opens history, **Then** the scan summary and strategy are visible.
-2. **Given** a completed cleanup, **When** the user opens history, **Then** deleted, skipped, failed, and freed-space totals are visible.
-3. **Given** a failed item, **When** the user inspects the log, **Then** the reason is understandable and tied to the item.
+1. **假如** 扫描结果包含可选文件发现项，**当** 用户选择项目并请求清理，**那么** 删除前显示最终确认摘要。
+2. **假如** 用户确认清理，**当** 执行运行，**那么** 只删除已批准的文件发现项并跳过注册表发现项。
+3. **假如** 一个选中文件无法删除，**当** 清理继续，**那么** 失败会被记录且无关选中项继续处理。
 
 ---
 
-### User Story 5 - Extend Cleanup Coverage Safely (Priority: P3)
+### 用户故事 4 - 查看清理日志与结果（优先级：P2）
 
-A maintainer adds or updates a cleanup category through a documented rule
-extension and verifies it can discover, classify, explain, and dry-run findings
-without gaining direct deletion authority.
+用户可以查看扫描和清理历史，包括完成项、跳过项、失败项、释放空间、使用策略和日志位置。
 
-**Why this priority**: Broad CCleaner/Wise-style coverage requires extension,
-but extensibility must not weaken safety.
+**优先原因**：破坏性操作需要信任、可追溯性和诊断能力。
 
-**Independent Test**: Can be tested by adding a sample cleanup category and
-verifying it appears in strategy, scan results, and tests without changing the
-cleanup executor.
+**独立测试**：运行扫描和清理流程后，验证历史记录准确展示结果。
 
-**Acceptance Scenarios**:
+**验收场景**：
 
-1. **Given** a valid cleanup rule extension, **When** the application loads categories, **Then** the new category is available for strategy configuration.
-2. **Given** a rule extension finds candidates, **When** scan results are shown, **Then** candidates include category, size, risk, reason, and suggested action.
-3. **Given** a rule extension is invalid or fails, **When** scanning runs, **Then** the failure is isolated and does not stop other categories.
+1. **假如** 扫描已完成，**当** 用户打开历史，**那么** 可看到扫描摘要和策略。
+2. **假如** 清理已完成，**当** 用户打开历史，**那么** 可看到删除、跳过、失败和释放空间总计。
+3. **假如** 某项失败，**当** 用户查看日志，**那么** 可理解失败原因并定位到对应项目。
 
-### Edge Cases
+---
 
-- Locked files, active application caches, and permission-denied paths are
-  skipped or reported without stopping unrelated cleanup work.
-- Symlinks, junctions, network paths, and ambiguous resolved paths are not
-  followed into unsafe locations without explicit safe classification.
-- Recently modified files are excluded when the strategy requires age-based
-  protection.
-- Items that disappear between scan and cleanup are recorded as skipped.
-- Size estimates may differ from actual freed space; the final outcome shows
-  actual results where available.
-- Recycle Bin cleanup is clearly separated from normal file caches because it
-  can remove user-restorable items.
-- Registry findings remain read-only even if selected categories include
-  registry scanning.
-- Scan cancellation and cleanup cancellation leave a complete partial-result
-  log.
+### 用户故事 5 - 安全扩展清理覆盖（优先级：P3）
 
-## Requirements *(mandatory)*
+维护者通过文档化规则扩展添加或更新清理类别，并验证它可以发现、分类、解释和 dry-run，
+但不能获得直接删除权限。
 
-### Functional Requirements
+**优先原因**：接近 CCleaner/Wise 的广覆盖需要扩展能力，但扩展性不能削弱安全。
 
-- **FR-001**: The system MUST let users configure cleanup strategy by category, default selection behavior, risk threshold, recent-file protection, and preview-only mode.
-- **FR-002**: The system MUST scan enabled cleanup categories and present findings grouped by category.
-- **FR-003**: Each finding MUST include a user-readable name, location or key identifier, estimated size when available, category, safety class, recommendation, and explanation.
-- **FR-004**: The system MUST classify findings as Safe, Caution, Review, or Read-only.
-- **FR-005**: The system MUST keep suspected obsolete registry findings read-only in the first release.
-- **FR-006**: The system MUST prevent read-only findings from entering a destructive cleanup plan.
-- **FR-007**: The system MUST require explicit user confirmation before deleting any selected file findings.
-- **FR-008**: The system MUST delete only user-approved file findings from the confirmed cleanup plan.
-- **FR-009**: The system MUST continue cleanup when individual items fail and report item-level outcomes.
-- **FR-010**: The system MUST support cancellation during long scans and long cleanup runs.
-- **FR-011**: The system MUST record scan and cleanup logs with timestamps, strategy summary, item counts, freed-space results, skipped items, failures, and reasons.
-- **FR-012**: The system MUST expose cleanup categories through an extension mechanism that can add discovery and classification behavior without direct deletion authority.
-- **FR-013**: The system MUST show clear permission requirements before operations that need elevated access.
-- **FR-014**: The system MUST avoid selecting Review and Read-only findings by default.
-- **FR-015**: The system MUST provide enough result filtering or search for users to inspect broad scan results efficiently.
-- **FR-016**: The system MUST support broad cleanup coverage including system temporary data, user temporary data, Recycle Bin data, browser and application caches, logs, crash dumps, update leftovers, installer caches, thumbnail caches, third-party caches, and suspected obsolete registry entries.
+**独立测试**：添加示例清理类别，验证它出现在策略和扫描结果中，且无需修改清理执行器。
 
-### Key Entities
+**验收场景**：
 
-- **Cleanup Strategy**: User-controlled category, risk, selection, age, and preview settings used for a scan.
-- **Cleanup Category**: A named area of cleanup coverage such as temporary files, caches, logs, crash dumps, update leftovers, installer caches, Recycle Bin, or registry findings.
-- **Cleanup Finding**: A scan result that may represent a file, directory, cache group, Recycle Bin item, or registry key reference.
-- **Safety Class**: The risk classification assigned to a finding: Safe, Caution, Review, or Read-only.
-- **Cleanup Plan**: The user-confirmed list of approved file findings eligible for deletion.
-- **Run Log**: The durable record of scan and cleanup events, strategy, outcomes, failures, and totals.
-- **Rule Extension**: A category-specific discovery and classification unit that contributes findings without performing deletion.
+1. **假如** 存在有效清理规则扩展，**当** 应用加载类别，**那么** 新类别可用于策略配置。
+2. **假如** 规则扩展发现候选项，**当** 扫描结果显示，**那么** 候选项包含类别、大小、风险、原因和建议动作。
+3. **假如** 规则扩展无效或失败，**当** 扫描运行，**那么** 失败被隔离且不会停止其他类别。
 
-## Success Criteria *(mandatory)*
+### 边界情况
 
-### Measurable Outcomes
+- 锁定文件、活动应用缓存和权限不足路径会被跳过或报告，不阻塞无关清理。
+- symlink、junction、网络路径和解析后不明确的路径不会在未明确安全分类时被跟随。
+- 当策略要求保护近期文件时，近期修改文件会被排除。
+- 扫描和清理之间消失的项目记录为跳过。
+- 大小估算可能与实际释放空间不同，最终结果尽量展示实际结果。
+- 回收站清理与普通缓存明确区分，因为它可能删除用户可恢复项目。
+- 即使启用注册表扫描，注册表发现项仍保持只读。
+- 扫描取消和清理取消都会留下完整的部分结果日志。
 
-- **SC-001**: A first-time user can complete strategy review, scan, result review, confirmation, and cleanup of safe test files in under 5 minutes.
-- **SC-002**: 100% of registry findings are displayed as read-only and excluded from cleanup plans in the first release.
-- **SC-003**: 100% of cleanup runs produce a log that includes completed, skipped, and failed item counts.
-- **SC-004**: A scan of 100,000 disposable test files can be cancelled within 2 seconds of user request.
-- **SC-005**: During a scan with 100,000 disposable test files, results begin appearing before the full scan completes.
-- **SC-006**: When 5% of selected cleanup items fail due to locks or permissions, the remaining eligible selected items continue processing and the failures are reported.
-- **SC-007**: A new cleanup category can be added and verified without modifying the cleanup execution behavior.
-- **SC-008**: No Review or Read-only finding is selected by default under the default strategy.
+## 需求
 
-## Assumptions
+### 功能需求
 
-- Target users run the application on supported Windows desktop systems and can
-  grant administrator permission only when they intentionally choose operations
-  that require it.
-- The first release favors safety and transparency over maximum possible space
-  recovery.
-- Registry scanning is informational in the first release.
-- Cleanup rules for third-party applications may start with common installed
-  applications and expand over time through the extension mechanism.
-- Logs are stored locally and are visible to the user.
-- The application does not promise secure erasure; it performs normal cleanup
-  deletion appropriate for reclaiming disk space.
+- **FR-001**：系统必须允许用户按类别、默认选择行为、风险阈值、近期文件保护和仅预览模式配置清理策略。
+- **FR-002**：系统必须扫描已启用的清理类别，并按类别展示发现项。
+- **FR-003**：每个发现项必须包含用户可读名称、位置或键标识、可用时的大小估算、类别、安全等级、建议和说明。
+- **FR-004**：系统必须把发现项分类为安全、谨慎、需审查或只读。
+- **FR-005**：第一版系统必须保持疑似废弃注册表发现项只读。
+- **FR-006**：系统必须阻止只读发现项进入破坏性清理计划。
+- **FR-007**：系统必须在删除任何选中文件发现项前要求用户明确确认。
+- **FR-008**：系统必须只删除确认计划中用户批准的文件发现项。
+- **FR-009**：系统必须在单项失败时继续清理并报告单项结果。
+- **FR-010**：系统必须支持长扫描和长清理过程中的取消。
+- **FR-011**：系统必须记录扫描和清理日志，包含时间戳、策略摘要、项目计数、释放空间、跳过项、失败项和原因。
+- **FR-012**：系统必须通过扩展机制暴露清理类别，允许新增发现和分类行为，但不授予直接删除权限。
+- **FR-013**：系统必须在需要提权的操作前展示明确权限要求。
+- **FR-014**：系统必须避免默认选中“需审查”和“只读”发现项。
+- **FR-015**：系统必须提供足够的过滤或搜索能力，便于用户检查大量扫描结果。
+- **FR-016**：系统必须覆盖系统临时数据、用户临时数据、回收站、浏览器和应用缓存、日志、崩溃转储、更新残留、安装器缓存、缩略图缓存、第三方缓存和疑似废弃注册表项。
+
+### 关键实体
+
+- **清理策略**：扫描所用的类别、风险、选择、年龄和预览设置。
+- **清理类别**：临时文件、缓存、日志、崩溃转储、更新残留、安装器缓存、回收站或注册表发现项等命名范围。
+- **清理发现项**：扫描结果，可代表文件、目录、缓存组、回收站项目或注册表键引用。
+- **安全等级**：发现项的风险分类：安全、谨慎、需审查或只读。
+- **清理计划**：用户确认后可删除的文件发现项列表。
+- **运行日志**：扫描和清理事件、策略、结果、失败和总计的持久记录。
+- **规则扩展**：贡献发现项但不执行删除的类别级发现和分类单元。
+
+## 成功标准
+
+### 可度量结果
+
+- **SC-001**：首次用户可在 5 分钟内完成策略审查、扫描、结果审查、确认和安全测试文件清理。
+- **SC-002**：第一版中 100% 注册表发现项显示为只读并排除在清理计划之外。
+- **SC-003**：100% 清理运行产生包含完成、跳过和失败计数的日志。
+- **SC-004**：扫描 100,000 个可丢弃测试文件时，用户请求取消后 2 秒内可停止。
+- **SC-005**：扫描 100,000 个可丢弃测试文件时，结果在完整扫描结束前开始显示。
+- **SC-006**：当 5% 选中清理项因锁定或权限失败时，剩余合格选中项继续处理并报告失败。
+- **SC-007**：新增清理类别可被添加并验证，且无需修改清理执行行为。
+- **SC-008**：默认策略下没有“需审查”或“只读”发现项被默认选中。
+
+## 假设
+
+- 目标用户运行受支持的 Windows 桌面系统，并只在主动选择需要提权的操作时授予管理员权限。
+- 第一版优先安全和透明度，而不是最大化释放空间。
+- 第一版注册表扫描仅用于信息展示。
+- 第三方应用清理规则可以先覆盖常见应用，再通过扩展机制逐步增加。
+- 日志存储在本地，并可被用户查看。
+- 应用不承诺安全擦除；它执行用于释放磁盘空间的普通清理删除。

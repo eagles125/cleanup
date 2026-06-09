@@ -1,140 +1,111 @@
 <!--
-Sync Impact Report
-Version change: template -> 1.0.0
-Modified principles:
-- Template principle 1 -> I. Safety-First Cleaning
-- Template principle 2 -> II. User-Controlled Strategy
-- Template principle 3 -> III. Plugin Contracts and Extensibility
-- Template principle 4 -> IV. Python and Windows Desktop Quality
-- Template principle 5 -> V. Performance, Observability, and Version Control
-Added sections:
-- Windows Cleanup Scope and Safety Classes
-- Development Workflow and Quality Gates
-Removed sections:
-- Placeholder SECTION_2_NAME and SECTION_3_NAME
-Templates requiring updates:
-- ✅ .specify/templates/plan-template.md
-- ✅ .specify/templates/spec-template.md
-- ✅ .specify/templates/tasks-template.md
-- ✅ .specify/templates/commands/*.md (not present in this installation)
-Follow-up items: None
+同步影响报告
+版本变更：template -> 1.0.0
+已修改原则：
+- 模板原则 1 -> I. 安全优先的清理
+- 模板原则 2 -> II. 用户可控的策略
+- 模板原则 3 -> III. 插件契约与扩展性
+- 模板原则 4 -> IV. Python 与 Windows 桌面质量
+- 模板原则 5 -> V. 性能、可观测性与版本管理
+新增章节：
+- Windows 清理范围与安全等级
+- 开发流程与质量门禁
+移除章节：
+- 模板占位章节 SECTION_2_NAME 与 SECTION_3_NAME
+已同步模板：
+- 已更新 .specify/templates/plan-template.md
+- 已更新 .specify/templates/spec-template.md
+- 已更新 .specify/templates/tasks-template.md
+- .specify/templates/commands/*.md 当前安装中不存在
+后续事项：无
 -->
 
-# Windows Cleanup Assistant Constitution
+# Windows 清理助手项目宪章
 
-## Core Principles
+## 核心原则
 
-### I. Safety-First Cleaning
+### I. 安全优先的清理
 
-The product MUST treat data deletion as a high-risk operation. Every cleanup run
-MUST begin with scan-only discovery, classify each object, show risk and reason,
-require explicit user confirmation, and record the outcome. Registry items are
-read-only in the first release: the application MAY scan and classify suspected
-obsolete registry entries, but MUST NOT delete or mutate registry keys. Any
-future registry deletion capability MUST require backup export, restore
-instructions, elevated confirmation, and a separate constitution amendment.
+本产品必须把数据删除视为高风险操作。每次清理运行都必须先进行只扫描发现，
+对每个对象分类，展示风险与原因，要求用户明确确认，并记录操作结果。第一版
+注册表项目只读：应用可以扫描和分类疑似废弃注册表项，但不得删除或修改注册表
+键。未来如需支持注册表删除，必须先提供备份导出、恢复说明、提权确认，并通过
+单独的宪章修订。
 
-### II. User-Controlled Strategy
+### II. 用户可控的策略
 
-The product MUST expose clear, user-editable cleanup strategies. Users MUST be
-able to enable or disable categories, control default selection behavior, set
-risk thresholds, skip recent files, choose preview-only operation, and understand
-why an item is recommended or excluded. Defaults MUST be conservative: high-risk
-items are never selected automatically, protected system locations are excluded
-unless a rule explicitly proves they are safe, and failed cleanup of one item
-MUST NOT stop unrelated items from being handled.
+本产品必须提供清晰、可编辑的清理策略。用户必须能够启用或禁用类别、控制默认
+选择行为、设置风险阈值、跳过近期文件、选择仅预览模式，并理解某个项目为何被
+推荐或排除。默认值必须保守：高风险项目绝不自动选中，受保护系统位置默认排除，
+除非规则能明确证明其安全；单个项目清理失败不得阻塞无关项目。
 
-### III. Plugin Contracts and Extensibility
+### III. 插件契约与扩展性
 
-Cleanup capability MUST be implemented through rule plugins with stable
-contracts. A plugin MAY discover candidates, estimate size, classify risk,
-explain evidence, and declare required permissions; it MUST NOT directly delete
-files or mutate system state. All destructive work MUST flow through the core
-plan-and-execute engine. New cleanup categories MUST be addable without changing
-the UI event loop or core deletion semantics, and each plugin MUST have focused
-tests that prove discovery, policy filtering, risk classification, and dry-run
-behavior.
+清理能力必须通过稳定契约的规则插件实现。插件可以发现候选项、估算大小、分类
+风险、说明依据并声明所需权限；插件不得直接删除文件或修改系统状态。所有破坏性
+操作必须流经核心的“计划与执行”引擎。新增清理类别不得要求修改 UI 事件循环或
+核心删除语义，并且每个插件必须有聚焦测试覆盖发现、策略过滤、风险分类和 dry-run
+安全行为。
 
-### IV. Python and Windows Desktop Quality
+### IV. Python 与 Windows 桌面质量
 
-The application MUST use a dedicated Python environment and packaging workflow:
-`uv` for dependency management, a project-local `.venv`, and PyInstaller for the
-Windows distributable unless a documented plan revision replaces them. The
-desktop UI MUST use PySide6/Qt Widgets, keep long-running work off the UI thread,
-support cancellation and progress reporting, and use native Windows conventions
-for paths, permissions, dialogs, icons, and accessibility. Code MUST be typed,
-modular, formatted, linted, and tested with clear boundaries between core,
-plugins, policy, UI, persistence, and packaging.
+应用必须使用独立 Python 环境与明确打包流程：使用 `uv` 管理依赖，使用项目本地
+`.venv`，并使用 PyInstaller 生成 Windows 分发包，除非后续计划文档明确替换。
+桌面界面必须使用 PySide6/Qt Widgets，长任务不得运行在 UI 线程，必须支持取消与
+进度反馈，并遵守 Windows 路径、权限、对话框、图标和可访问性习惯。代码必须具备
+类型标注、模块化结构、格式化、lint、测试，并保持 core、plugins、policy、ui、
+persistence、packaging 之间边界清晰。
 
-### V. Performance, Observability, and Version Control
+### V. 性能、可观测性与版本管理
 
-Implementations MUST prefer efficient Python and Windows APIs on hot paths.
-Scanning MUST stream results instead of loading whole directory trees into
-memory, batch filesystem operations, throttle UI updates, cache safe metadata
-when useful, avoid repeated expensive path and registry probes, and expose
-cancel-safe checkpoints. Performance-sensitive changes MUST include a benchmark
-or measurable test target. Every scan and cleanup run MUST produce structured
-logs sufficient to diagnose skipped, failed, and completed actions. Git MUST be
-used for version management: work happens on feature branches, documentation and
-implementation changes are committed in coherent checkpoints, and generated
-artifacts are either intentionally tracked or ignored.
+热路径实现必须优先选择高效的 Python 与 Windows API。扫描必须流式产出结果，避免
+一次性把整个目录树载入内存；文件系统操作应批处理；UI 更新必须限频；在安全可控
+时缓存元数据；避免重复昂贵路径或注册表探测；长任务必须提供可取消检查点。性能
+敏感变更必须包含基准测试或可度量目标。每次扫描与清理都必须产生结构化日志，以便
+诊断跳过、失败和完成项。项目必须使用 Git 做版本管理：功能在分支上开发，文档和
+实现按清晰检查点提交，生成产物要么明确跟踪，要么忽略。
 
-## Windows Cleanup Scope and Safety Classes
+## Windows 清理范围与安全等级
 
-The initial product scope covers Windows temporary files, user temporary files,
-Recycle Bin contents, browser and application caches, system and application
-logs, crash dumps, update leftovers, installer caches, thumbnail caches,
-third-party application caches, and suspected obsolete registry entries.
+初始范围覆盖 Windows 临时文件、用户临时文件、回收站内容、浏览器和应用缓存、
+系统与应用日志、崩溃转储、更新残留、安装器缓存、缩略图缓存、第三方应用缓存，
+以及疑似废弃注册表项。
 
-All cleanup candidates MUST be assigned one of these safety classes:
+所有清理候选项必须归入以下安全等级之一：
 
-- **Safe**: Routine temporary or cache data that can be deleted after user
-  confirmation.
-- **Caution**: Data that is usually disposable but may affect convenience,
-  recent sessions, installer repair, or application startup time.
-- **Review**: Data that requires user inspection and MUST NOT be selected by
-  default.
-- **Read-only**: Findings that are displayed for awareness but cannot be
-  cleaned by the current release, including registry findings.
+- **安全**：常规临时或缓存数据，经用户确认后可删除。
+- **谨慎**：通常可清理，但可能影响便利性、近期会话、安装器修复或应用启动时间。
+- **需审查**：需要用户人工检查，默认不得选中。
+- **只读**：当前版本仅展示、不清理的发现项，包括注册表发现项。
 
-Rules MUST document why a class is assigned. A candidate with unknown ownership,
-unresolved path, active lock, missing permission, or ambiguous purpose MUST be
-classified as Review or Read-only.
+规则必须说明安全等级依据。所有所有权不明、路径无法解析、被锁定、权限不足或用途
+模糊的候选项，必须归为“需审查”或“只读”。
 
-## Development Workflow and Quality Gates
+## 开发流程与质量门禁
 
-Specs MUST define user stories around independently testable workflows:
-strategy configuration, scan and review, safe cleanup execution, audit log
-review, and plugin extensibility. Plans MUST include the Python version,
-dependency tooling, packaging path, UI threading model, plugin contract, policy
-model, test approach, and performance targets.
+规格必须围绕可独立测试的用户流程组织：策略配置、扫描与审查、安全清理执行、审计
+日志查看、插件扩展。计划必须写明 Python 版本、依赖工具、打包路径、UI 线程模型、
+插件契约、策略模型、测试方法和性能目标。
 
-Quality gates are mandatory before completion:
+完成前必须通过以下质量门禁：
 
-- Unit tests for plugin contracts, policy filtering, planning, logging, and
-  safety classification.
-- Integration tests for scan-plan-confirm-execute-log workflows using temporary
-  test directories and mocked Windows-specific boundaries where needed.
-- UI smoke tests or manual quickstart validation for the primary PySide6 flows.
-- Static checks for formatting, linting, and typing.
-- Performance checks for large directory scans and UI responsiveness.
-- Git status reviewed before final reporting, with no accidental environment,
-  build, cache, or private machine artifacts tracked.
+- 插件契约、策略过滤、计划生成、日志和安全分类的单元测试。
+- 使用临时测试目录和必要 mock 的扫描、计划、确认、执行、日志集成测试。
+- PySide6 主流程 UI 冒烟测试或手动 quickstart 验证。
+- 格式化、lint 和类型检查。
+- 大目录扫描与 UI 响应性能检查。
+- 最终报告前检查 Git 状态，确保 `.venv`、构建产物、缓存、日志和本机私有文件未误入版本库。
 
-## Governance
+## 治理
 
-This constitution supersedes conflicting feature specs, plans, tasks, and ad hoc
-implementation preferences. Amendments require a documented rationale, updated
-dependent templates when affected, and a semantic version bump:
+本宪章优先于冲突的 feature spec、plan、tasks 和临时实现偏好。修订必须记录原因，
+在受影响时同步依赖模板，并按语义化版本升级：
 
-- MAJOR for changes that weaken safety, remove required gates, or redefine core
-  architecture.
-- MINOR for new principles, new safety classes, or materially expanded workflow
-  requirements.
-- PATCH for wording clarifications that do not change obligations.
+- MAJOR：削弱安全性、移除必需门禁或重新定义核心架构。
+- MINOR：新增原则、安全等级或实质扩展工作流要求。
+- PATCH：不改变义务的措辞澄清。
 
-Each feature review MUST verify compliance with the principles above. Any
-intentional exception MUST be recorded in the implementation plan's Complexity
-Tracking section with the safer alternative that was rejected and why.
+每次功能评审都必须验证是否符合以上原则。任何有意例外都必须写入实施计划的复杂度
+追踪，说明被拒绝的更安全替代方案及原因。
 
-**Version**: 1.0.0 | **Ratified**: 2026-06-09 | **Last Amended**: 2026-06-09
+**版本**：1.0.0 | **批准日期**：2026-06-09 | **最后修订**：2026-06-09

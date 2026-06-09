@@ -1,5 +1,4 @@
 <!-- SPECKIT START -->
-For additional context about technologies to be used, project structure,
-shell commands, and other important information, read
+如需了解本项目采用的技术栈、项目结构、常用命令和关键约束，请先阅读：
 specs/001-windows-cleanup-assistant/plan.md
 <!-- SPECKIT END -->

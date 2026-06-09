@@ -1,37 +1,35 @@
-# Specification Quality Checklist: Windows Cleanup Assistant
+# 规格质量清单：Windows 清理助手
 
-**Purpose**: Validate specification completeness and quality before proceeding to planning
-**Created**: 2026-06-09
-**Feature**: [spec.md](../spec.md)
+**目的**：在进入计划阶段前验证规格完整性和质量  
+**创建日期**：2026-06-09  
+**功能**：[spec.md](../spec.md)
 
-## Content Quality
+## 内容质量
 
-- [x] No implementation details (languages, frameworks, APIs)
-- [x] Focused on user value and business needs
-- [x] Written for non-technical stakeholders
-- [x] All mandatory sections completed
+- [x] 无实现细节泄露到需求层
+- [x] 聚焦用户价值和业务需求
+- [x] 面向非技术利益相关者可读
+- [x] 必填章节均已完成
 
-## Requirement Completeness
+## 需求完整性
 
-- [x] No [NEEDS CLARIFICATION] markers remain
-- [x] Requirements are testable and unambiguous
-- [x] Success criteria are measurable
-- [x] Success criteria are technology-agnostic (no implementation details)
-- [x] All acceptance scenarios are defined
-- [x] Edge cases are identified
-- [x] Scope is clearly bounded
-- [x] Dependencies and assumptions identified
+- [x] 无待澄清标记
+- [x] 需求可测试且无歧义
+- [x] 成功标准可度量
+- [x] 成功标准不依赖具体技术实现
+- [x] 所有验收场景已定义
+- [x] 边界情况已识别
+- [x] 范围边界清晰
+- [x] 依赖和假设已识别
 
-## Feature Readiness
+## 功能就绪度
 
-- [x] All functional requirements have clear acceptance criteria
-- [x] User scenarios cover primary flows
-- [x] Feature meets measurable outcomes defined in Success Criteria
-- [x] No implementation details leak into specification
+- [x] 所有功能需求都有清晰验收依据
+- [x] 用户场景覆盖主流程
+- [x] 功能满足成功标准中的可度量结果
+- [x] 规格中未泄露实现细节
 
-## Notes
+## 备注
 
-- The specification intentionally avoids naming the implementation language,
-  UI toolkit, packaging tool, or internal APIs; those constraints live in the
-  constitution and implementation plan.
-- Registry behavior is fully specified as read-only for the first release.
+- 规格刻意不指定实现语言、UI 工具包、打包工具或内部 API；这些约束位于宪章和实施计划。
+- 注册表行为已明确规定为第一版只读。

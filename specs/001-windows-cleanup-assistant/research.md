@@ -1,80 +1,60 @@
-# Research: Windows Cleanup Assistant
+# 研究：Windows 清理助手
 
-## Decision: Use PySide6 / Qt Widgets for the Windows desktop UI
+## 决策：使用 PySide6 / Qt Widgets 构建 Windows 桌面 UI
 
-**Rationale**: The application needs dense tables, category navigation,
-progress/cancel controls, modal confirmations, and responsive background work.
-Qt Widgets is mature for desktop utilities and has strong model/view support.
+**理由**：应用需要密集表格、类别导航、进度/取消控件、确认弹窗和后台任务驱动状态。
+Qt Widgets 成熟可靠，适合桌面工具，并具备强模型/视图能力。
 
-**Alternatives considered**: CustomTkinter is lighter but weaker for complex
-tables and worker-driven state. Tkinter has minimal dependencies but does not
-meet the desired modern Windows UI quality.
+**替代方案**：CustomTkinter 更轻但复杂表格和 worker 状态管理较弱；Tkinter 依赖少但现代
+Windows UI 质量不足。
 
-## Decision: Use uv, `.venv`, and PyInstaller
+## 决策：使用 uv、`.venv` 和 PyInstaller
 
-**Rationale**: uv gives fast, reproducible Python environment management.
-A project-local `.venv` keeps development isolated. PyInstaller is mature for
-Windows desktop packaging and integrates well with PySide6 applications.
+**理由**：uv 提供快速、可复现的 Python 环境管理；项目本地 `.venv` 保持开发隔离；
+PyInstaller 对 Windows 桌面打包成熟，并能较好支持 PySide6。
 
-**Alternatives considered**: Poetry with PyInstaller is workable but slower for
-dependency workflows. Nuitka may improve runtime characteristics but adds a
-heavier compiler toolchain for the first release.
+**替代方案**：Poetry + PyInstaller 可行但依赖流程较慢；Nuitka 可能提升运行表现，但第一版
+编译链成本更高。
 
-## Decision: Keep core models in stdlib dataclasses
+## 决策：核心模型使用标准库 dataclasses
 
-**Rationale**: Cleanup scans may produce many candidates, so low-overhead
-objects matter. Dataclasses with slots and explicit types keep object creation
-fast, reduce dependencies, and remain easy to test.
+**理由**：扫描可能产生大量候选项，低开销对象很重要。带 slots 的 dataclasses 保持创建成本
+低、依赖少，同时便于类型检查和测试。
 
-**Alternatives considered**: Pydantic provides validation but adds more runtime
-overhead on hot paths. Plain dictionaries are flexible but weaker for typing,
-contracts, and refactoring.
+**替代方案**：Pydantic 验证能力强但热路径开销更高；普通 dict 灵活但类型和重构安全性较弱。
 
-## Decision: Plugins discover and classify only
+## 决策：插件只负责发现和分类
 
-**Rationale**: Safety requires a single deletion path. Plugins can contribute
-findings with evidence and risk classification, but the core planner and
-executor enforce policy, confirmation, deletion, and logging.
+**理由**：安全要求删除路径唯一。插件贡献带依据和风险等级的发现项，核心 planner/executor
+统一执行策略、确认、删除和日志。
 
-**Alternatives considered**: Letting plugins clean their own findings would
-simplify individual plugins but makes safety, logging, rollback reasoning, and
-testing inconsistent.
+**替代方案**：允许插件自行清理会简化单个插件，但会让安全、日志、恢复推理和测试不一致。
 
-## Decision: Store strategy as local JSON and run logs as JSON Lines
+## 决策：策略使用本地 JSON，运行日志使用 JSON Lines
 
-**Rationale**: Strategy settings are small and human-inspectable. JSON Lines
-logs allow append-only records, partial-run diagnostics, and easy parsing
-without a database.
+**理由**：策略数据小且便于人工检查。JSON Lines 适合追加式日志、部分运行诊断和轻量解析。
 
-**Alternatives considered**: SQLite is stronger for querying large histories,
-but the first release only needs local history and diagnostics. Plain text logs
-are readable but harder to validate and summarize.
+**替代方案**：SQLite 更适合复杂历史查询，但第一版只需要本地历史和诊断；纯文本日志可读但
+难以校验和汇总。
 
-## Decision: Use Windows-specific APIs through stdlib or ctypes first
+## 决策：Windows 特定能力优先使用标准库或 ctypes
 
-**Rationale**: `winreg` covers registry scanning without extra dependencies.
-`ctypes` can call shell APIs for Recycle Bin operations where needed. Keeping
-Windows integration lean reduces packaging size and dependency risk.
+**理由**：`winreg` 足以支持只读注册表扫描；`ctypes` 可在需要时调用 shell API 处理回收站。
+保持 Windows 集成依赖精简，可降低打包体积和依赖风险。
 
-**Alternatives considered**: pywin32 exposes many Windows APIs but is a larger
-dependency. It can be introduced later if ctypes wrappers become too fragile.
+**替代方案**：pywin32 API 更丰富，但依赖更大；如果 ctypes 封装变得脆弱，可后续引入。
 
-## Decision: Background work uses Qt workers with streaming result batches
+## 决策：后台工作使用 Qt worker，并批量流式返回结果
 
-**Rationale**: The UI must stay responsive while scanning and deleting.
-Workers stream batches of findings through signals, support cancellation tokens,
-and throttle UI updates to avoid event-loop overload.
+**理由**：UI 必须在扫描和删除时保持响应。worker 通过 signal 分批返回发现项，支持取消 token，
+并对 UI 更新限频。
 
-**Alternatives considered**: Python threads with direct callbacks can work but
-mix UI and worker concerns. Asyncio is not a natural fit for filesystem-heavy
-desktop work and Qt integration would add complexity.
+**替代方案**：普通 Python 线程和直接回调可行，但容易混淆 UI 与 worker 边界；asyncio 不适合
+文件系统重负载桌面任务，且与 Qt 集成会增加复杂度。
 
-## Decision: Performance gates use realistic filesystem fixtures
+## 决策：性能门禁使用真实文件系统 fixture
 
-**Rationale**: The main performance risks are directory traversal, metadata
-probing, result accumulation, and UI update volume. Tests with large temporary
-fixtures and benchmarks make regressions visible.
+**理由**：主要性能风险是目录遍历、元数据探测、结果累积和 UI 更新量。大临时 fixture 与基准
+测试可以让退化可见。
 
-**Alternatives considered**: Manual profiling alone is useful during tuning but
-does not create repeatable gates. Synthetic microbenchmarks alone do not cover
-real traversal and cancellation behavior.
+**替代方案**：仅手工 profiling 对调优有用但不可重复；纯微基准无法覆盖真实遍历和取消行为。

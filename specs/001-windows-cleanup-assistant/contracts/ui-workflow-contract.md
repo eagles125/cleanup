@@ -1,39 +1,35 @@
-# Contract: UI Workflow
+# 契约：UI 工作流
 
-## Primary Screens
+## 主要界面
 
-- **Strategy**: category toggles, default selection controls, risk threshold,
-  recent-file protection, preview-only mode, and third-party/registry switches.
-- **Scan Results**: category navigation, table of findings, filters, search,
-  risk indicators, details panel, select/clear controls, and scan progress.
-- **Cleanup Confirmation**: selected item count, estimated size, safety summary,
-  elevation warning, and final confirmation.
-- **Run Log**: scan and cleanup history, totals, item-level outcomes, skipped
-  and failed reasons, and log file location.
+- **策略**：类别开关、默认选择控制、风险阈值、近期文件保护、仅预览模式、第三方/注册表开关。
+- **扫描结果**：类别导航、发现项表格、过滤、搜索、风险标记、详情面板、选择/清除控件和扫描进度。
+- **清理确认**：选中项目数、估算大小、安全摘要、提权警告和最终确认。
+- **运行日志**：扫描和清理历史、总计、单项结果、跳过和失败原因、日志文件位置。
 
-## Required Workflow
+## 必需流程
 
-1. User reviews strategy.
-2. User starts scan.
-3. UI shows streaming results and progress.
-4. User can cancel scan.
-5. User reviews and selects eligible findings.
-6. UI blocks cleanup when preview-only mode is active.
-7. UI excludes Read-only findings from cleanup selection.
-8. User confirms cleanup summary.
-9. UI shows cleanup progress and item-level outcome summary.
-10. User can inspect run logs.
+1. 用户审查策略。
+2. 用户启动扫描。
+3. UI 展示流式结果和进度。
+4. 用户可以取消扫描。
+5. 用户审查并选择合格发现项。
+6. 仅预览模式开启时，UI 阻止清理。
+7. UI 将只读发现项排除在清理选择之外。
+8. 用户确认清理摘要。
+9. UI 展示清理进度和单项结果摘要。
+10. 用户可以查看运行日志。
 
-## Responsiveness Rules
+## 响应性规则
 
-- Filesystem scanning and deletion never run on the UI thread.
-- Worker results are delivered in batches.
-- UI table updates are throttled during large scans.
-- Cancel requests are acknowledged within 2 seconds for large test fixtures.
+- 文件系统扫描和删除不得运行在 UI 线程。
+- worker 结果必须批量传递。
+- 大扫描期间 UI 表格更新必须限频。
+- 大型测试 fixture 中，取消请求必须在 2 秒内被响应。
 
-## User Safety Rules
+## 用户安全规则
 
-- Registry findings must be visually marked Read-only.
-- Review and Read-only findings must not be selected by default.
-- Permission requirements must be visible before confirmation.
-- Partial failures must be shown in the final summary.
+- 注册表发现项必须视觉标记为只读。
+- “需审查”和“只读”发现项不得默认选中。
+- 权限要求必须在确认前可见。
+- 部分失败必须显示在最终摘要中。

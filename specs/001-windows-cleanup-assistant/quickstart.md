@@ -1,13 +1,13 @@
-# Quickstart: Windows Cleanup Assistant
+# 快速开始：Windows 清理助手
 
-## Prerequisites
+## 前置条件
 
-- Windows 10 or Windows 11
+- Windows 10 或 Windows 11
 - Python 3.12
-- uv installed and available on `PATH`
-- Git installed
+- 已安装 uv 且可在 `PATH` 中访问
+- 已安装 Git
 
-## Environment Setup
+## 环境设置
 
 ```powershell
 uv venv .venv --python 3.12
@@ -15,55 +15,55 @@ uv venv .venv --python 3.12
 uv sync
 ```
 
-## Run Quality Checks
+## 运行质量检查
 
 ```powershell
 .\\scripts\\test.ps1
 ```
 
-Expected checks:
+预期检查：
 
-- formatting and linting pass
-- type checks pass
-- unit tests pass
-- integration tests pass
-- performance tests meet cancellation and streaming expectations
+- 格式化和 lint 通过
+- 类型检查通过
+- 单元测试通过
+- 集成测试通过
+- 性能测试满足取消与流式结果期望
 
-## Run the Application
+## 运行应用
 
 ```powershell
 uv run python -m cleanup_assistant.app
 ```
 
-Manual smoke flow:
+手动冒烟流程：
 
-1. Open Strategy.
-2. Confirm registry scan is read-only.
-3. Run scan against test fixture data.
-4. Confirm results stream before scan completion.
-5. Select safe file findings only.
-6. Confirm cleanup.
-7. Verify selected files are deleted.
-8. Verify logs show completed, skipped, and failed counts.
+1. 打开策略界面。
+2. 确认注册表扫描为只读。
+3. 对测试 fixture 数据运行扫描。
+4. 确认完整扫描结束前结果已开始显示。
+5. 只选择安全文件发现项。
+6. 确认清理。
+7. 验证选中文件已删除。
+8. 验证日志展示完成、跳过和失败计数。
 
-## Package for Windows
+## Windows 打包
 
 ```powershell
 .\\scripts\\package.ps1
 ```
 
-Expected output:
+预期输出：
 
-- PyInstaller creates a Windows distributable under `dist/`.
-- `.venv`, logs, caches, and build outputs remain untracked by Git.
+- PyInstaller 在 `dist/` 下创建 Windows 分发包。
+- `.venv`、日志、缓存和构建产物保持未被 Git 跟踪。
 
-## Git Check
+## Git 检查
 
 ```powershell
 git status --short --branch
 ```
 
-Expected result after committing intended work:
+提交完预期工作后的结果：
 
 ```text
 ## 001-windows-cleanup-assistant

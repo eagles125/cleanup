@@ -1,60 +1,56 @@
-# Contract: Cleanup Rule Plugin
+# 契约：清理规则插件
 
-## Purpose
+## 目的
 
-A cleanup rule plugin discovers and classifies cleanup candidates. It never
-deletes files, empties Recycle Bin contents, or mutates registry state.
+清理规则插件负责发现并分类清理候选项。插件永远不删除文件、不清空回收站，也不修改注册表。
 
-## Required Metadata
+## 必需元数据
 
-- `plugin_id`: stable lowercase identifier.
-- `display_name`: user-visible name.
-- `version`: semantic version string.
-- `categories`: one or more cleanup categories contributed by the plugin.
-- `requires_elevation`: whether scanning may need administrator permission.
+- `plugin_id`：稳定的小写标识。
+- `display_name`：用户可见名称。
+- `version`：语义化版本字符串。
+- `categories`：插件贡献的一个或多个清理类别。
+- `requires_elevation`：扫描是否可能需要管理员权限。
 
-## Required Behavior
+## 必需行为
 
-Plugins must implement discovery as a stream of findings:
+插件必须以流式方式产出发现项：
 
 ```python
 def scan(context: ScanContext) -> Iterable[CleanupFinding]:
     ...
 ```
 
-`ScanContext` provides:
+`ScanContext` 提供：
 
-- current strategy snapshot
-- cancellation token
-- safe path helpers
-- logging callback for non-fatal plugin diagnostics
-- clock and environment accessors for testability
+- 当前策略快照
+- 取消 token
+- 安全路径辅助函数
+- 用于非致命诊断的日志回调
+- 便于测试的时钟和环境访问器
 
-## Finding Requirements
+## 发现项要求
 
-Every yielded finding must include:
+每个发现项必须包含：
 
-- category identifier
-- kind
-- display name
-- location
-- estimated size when practical
-- safety class
-- recommendation
-- evidence string
-- required permission marker
+- 类别标识
+- 类型
+- 显示名称
+- 位置
+- 可行时的大小估算
+- 安全等级
+- 建议
+- 依据说明
+- 所需权限标记
 
-## Safety Rules
+## 安全规则
 
-- Plugins must not delete, move, overwrite, or mutate discovered objects.
-- Registry plugins must yield Read-only findings in the first release.
-- Ambiguous paths, unresolved links, and protected locations must be Review or
-  Read-only.
-- Plugin failures must be reported as diagnostics and isolated from other
-  plugins.
+- 插件不得删除、移动、覆盖或修改发现对象。
+- 第一版注册表插件必须产出只读发现项。
+- 模糊路径、无法解析的链接和受保护位置必须归为“需审查”或“只读”。
+- 插件失败必须作为诊断报告，并与其他插件隔离。
 
-## Compatibility Rules
+## 兼容性规则
 
-- Adding a plugin must not require changes to cleanup execution behavior.
-- Plugin tests must prove discovery, classification, policy interaction, and
-  dry-run safety.
+- 新增插件不得要求修改清理执行行为。
+- 插件测试必须证明发现、分类、策略交互和 dry-run 安全性。
