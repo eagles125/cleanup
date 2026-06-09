@@ -12,13 +12,13 @@
 
 **目的**：初始化 Python 项目、开发命令和包结构。
 
-- [ ] T001 在 pyproject.toml 中创建 Python 3.12 项目元数据，并配置 PySide6、platformdirs、pytest、pytest-qt、pytest-benchmark、ruff、mypy、PyInstaller 依赖
-- [ ] T002 在 src/cleanup_assistant/ 下创建包目录和 `__init__.py` 文件
-- [ ] T003 [P] 在 tests/unit/、tests/integration/、tests/ui/、tests/performance/ 下创建测试目录
-- [ ] T004 [P] 在 scripts/test.ps1 中创建基于 uv 的开发测试命令
-- [ ] T005 [P] 在 scripts/dev.ps1 中创建基于 uv 的应用启动命令
-- [ ] T006 [P] 在 scripts/package.ps1 中创建 PyInstaller 打包命令
-- [ ] T007 [P] 在 src/cleanup_assistant/resources/app.ico 中创建空应用图标占位或资源说明
+- [X] T001 在 pyproject.toml 中创建 Python 3.12 项目元数据，并配置 PySide6、platformdirs、pytest、pytest-qt、pytest-benchmark、ruff、mypy、PyInstaller 依赖
+- [X] T002 在 src/cleanup_assistant/ 下创建包目录和 `__init__.py` 文件
+- [X] T003 [P] 在 tests/unit/、tests/integration/、tests/ui/、tests/performance/ 下创建测试目录
+- [X] T004 [P] 在 scripts/test.ps1 中创建基于 uv 的开发测试命令
+- [X] T005 [P] 在 scripts/dev.ps1 中创建基于 uv 的应用启动命令
+- [X] T006 [P] 在 scripts/package.ps1 中创建 PyInstaller 打包命令
+- [X] T007 [P] 在 src/cleanup_assistant/resources/app.ico 中创建空应用图标占位或资源说明
 
 ---
 
