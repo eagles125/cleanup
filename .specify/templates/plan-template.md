@@ -40,7 +40,25 @@
 
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
-[Gates determined based on constitution file]
+The plan MUST demonstrate compliance with the Windows Cleanup Assistant
+Constitution:
+
+- Safety-first cleaning: scan-only discovery precedes cleanup, destructive
+  actions require explicit confirmation, registry findings are read-only in the
+  first release, and every candidate has a risk class and explanation.
+- User-controlled strategy: category enablement, default selection behavior,
+  risk thresholds, preview-only mode, and recent-file exclusions are represented
+  in the design.
+- Plugin contracts: plugins discover and classify candidates only; the core
+  plan-and-execute engine performs deletion and logging.
+- Python/Windows quality: `uv`, `.venv`, PySide6/Qt Widgets, PyInstaller,
+  native Windows path/permission behavior, typed modular code, and non-blocking
+  UI work are specified.
+- Performance and observability: streaming scans, batched operations,
+  cancellable work, throttled UI updates, structured logs, and measurable
+  performance checks are included.
+- Git workflow: work occurs on a feature branch with coherent commits and no
+  generated environment/build artifacts tracked accidentally.
 
 ## Project Structure
 

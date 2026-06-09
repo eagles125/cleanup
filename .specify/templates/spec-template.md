@@ -73,6 +73,9 @@
 <!--
   ACTION REQUIRED: The content in this section represents placeholders.
   Fill them out with the right edge cases.
+  For this project, include Windows cleanup safety cases such as locked files,
+  missing permissions, active applications, symlinks/junctions, protected system
+  paths, ambiguous registry findings, cancellation, and partial failures.
 -->
 
 - What happens when [boundary condition]?
@@ -92,6 +95,11 @@
 - **FR-003**: Users MUST be able to [key interaction, e.g., "reset their password"]
 - **FR-004**: System MUST [data requirement, e.g., "persist user preferences"]
 - **FR-005**: System MUST [behavior, e.g., "log all security events"]
+
+For this project, requirements MUST remain user- and safety-focused. They MUST
+cover scan-only discovery, category/risk classification, user confirmation,
+strategy control, read-only registry findings, cleanup logging, cancellation,
+and recovery-oriented reporting without prescribing implementation internals.
 
 *Example of marking unclear requirements:*
 
