@@ -28,11 +28,11 @@
 
 **关键约束**：本阶段未完成前，不得开始用户故事实现。
 
-- [ ] T008 [P] 在 tests/unit/test_models.py 中编写安全等级、候选项、计划和运行日志模型测试
-- [ ] T009 [P] 在 tests/unit/test_plugin_contract.py 中编写插件契约安全测试
-- [ ] T010 [P] 在 tests/unit/test_policy.py 中编写默认选择和只读排除的策略过滤测试
-- [ ] T011 [P] 在 tests/unit/test_planner.py 中编写拒绝注册表和只读发现项的清理计划测试
-- [ ] T012 [P] 在 tests/unit/test_executor.py 中编写执行结果日志测试
+- [X] T008 [P] 在 tests/unit/test_models.py 中编写安全等级、候选项、计划和运行日志模型测试
+- [X] T009 [P] 在 tests/unit/test_plugin_contract.py 中编写插件契约安全测试
+- [X] T010 [P] 在 tests/unit/test_policy.py 中编写默认选择和只读排除的策略过滤测试
+- [X] T011 [P] 在 tests/unit/test_planner.py 中编写拒绝注册表和只读发现项的清理计划测试
+- [X] T012 [P] 在 tests/unit/test_executor.py 中编写执行结果日志测试
 - [ ] T013 在 src/cleanup_assistant/core/models.py 中实现带 slots 的 dataclass 领域模型
 - [ ] T014 在 src/cleanup_assistant/core/safety.py 中实现安全等级辅助函数和排序
 - [ ] T015 在 src/cleanup_assistant/plugins/contract.py 中实现插件协议和扫描上下文
