@@ -59,9 +59,9 @@
 
 ### 用户故事 1 测试
 
-- [ ] T026 [P] [US1] 在 tests/unit/test_strategy_store.py 中编写策略持久化测试
-- [ ] T027 [P] [US1] 在 tests/ui/test_strategy_panel.py 中编写策略面板 UI 冒烟测试
-- [ ] T028 [US1] 运行 US1 测试并确认实现前失败：uv run pytest tests/unit/test_strategy_store.py tests/ui/test_strategy_panel.py -v
+- [X] T026 [P] [US1] 在 tests/unit/test_strategy_store.py 中编写策略持久化测试
+- [X] T027 [P] [US1] 在 tests/ui/test_strategy_panel.py 中编写策略面板 UI 冒烟测试
+- [X] T028 [US1] 运行 US1 测试并确认实现前失败：uv run pytest tests/unit/test_strategy_store.py tests/ui/test_strategy_panel.py -v
 
 ### 用户故事 1 实现
 

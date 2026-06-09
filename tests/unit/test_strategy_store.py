@@ -1,7 +1,14 @@
+import json
+from pathlib import Path
+
 import pytest
 
-from cleanup_assistant.config.store import StrategyStoreError, strategy_from_json
-from cleanup_assistant.core.models import SafetyLevel
+from cleanup_assistant.config.store import (
+    JsonStrategyStore,
+    StrategyStoreError,
+    strategy_from_json,
+)
+from cleanup_assistant.core.models import CleanupStrategy, SafetyLevel
 
 
 def base_strategy_json() -> dict[str, object]:
@@ -71,3 +78,58 @@ def test_strategy_ignores_unknown_categories_while_preserving_known_categories()
     assert strategy.enabled_categories == frozenset({"windows_temp"})
     assert strategy.default_selected_categories == frozenset({"logs"})
     assert strategy.maximum_default_safety is SafetyLevel.CAUTION
+
+
+def test_json_strategy_store_persists_user_modified_strategy(tmp_path: Path) -> None:
+    strategy_path = tmp_path / "strategy.json"
+    store = JsonStrategyStore(strategy_path)
+    strategy = CleanupStrategy(
+        version=1,
+        enabled_categories=frozenset({"browser_cache", "logs", "registry"}),
+        default_selected_categories=frozenset({"logs"}),
+        maximum_default_safety=SafetyLevel.SAFE,
+        skip_recent_hours=72,
+        preview_only=True,
+        include_third_party=False,
+        include_registry_scan=True,
+        excluded_paths=frozenset(
+            {
+                r"C:\Users\Ada\AppData\Local\Temp\Pinned",
+                r"D:\Keep",
+            }
+        ),
+    )
+
+    store.save(strategy)
+
+    saved_json = json.loads(strategy_path.read_text(encoding="utf-8"))
+    assert saved_json == {
+        "version": 1,
+        "enabled_categories": ["browser_cache", "logs", "registry"],
+        "default_selected_categories": ["logs"],
+        "maximum_default_safety": "safe",
+        "skip_recent_hours": 72,
+        "preview_only": True,
+        "include_third_party": False,
+        "include_registry_scan": True,
+        "excluded_paths": [
+            r"C:\Users\Ada\AppData\Local\Temp\Pinned",
+            r"D:\Keep",
+        ],
+    }
+
+    loaded_strategy = store.load()
+
+    assert loaded_strategy.enabled_categories == frozenset({"browser_cache", "logs", "registry"})
+    assert loaded_strategy.default_selected_categories == frozenset({"logs"})
+    assert loaded_strategy.maximum_default_safety is SafetyLevel.SAFE
+    assert loaded_strategy.skip_recent_hours == 72
+    assert loaded_strategy.preview_only is True
+    assert loaded_strategy.include_third_party is False
+    assert loaded_strategy.include_registry_scan is True
+    assert loaded_strategy.excluded_paths == frozenset(
+        {
+            r"c:\users\ada\appdata\local\temp\pinned",
+            r"d:\keep",
+        }
+    )
