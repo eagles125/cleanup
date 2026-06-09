@@ -15,6 +15,7 @@ DEFAULT_ENABLED_CATEGORIES = frozenset(
         "logs",
         "crash_dumps",
         "update_leftovers",
+        "installer_cache",
         "thumbnails",
         "registry",
     }

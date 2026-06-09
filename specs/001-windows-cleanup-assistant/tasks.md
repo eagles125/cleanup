@@ -65,12 +65,12 @@
 
 ### 用户故事 1 实现
 
-- [ ] T029 [US1] 在 src/cleanup_assistant/config/store.py 中实现策略序列化验证
-- [ ] T030 [US1] 在 src/cleanup_assistant/ui/strategy_panel.py 中实现 StrategyPanel 控件
-- [ ] T031 [US1] 在 src/cleanup_assistant/ui/models.py 中实现策略状态 UI 适配模型
-- [ ] T032 [US1] 在 src/cleanup_assistant/ui/main_window.py 中集成策略面板
-- [ ] T033 [US1] 在 src/cleanup_assistant/app.py 中添加加载和保存策略的应用入口
-- [ ] T034 [US1] 运行 US1 验证：uv run pytest tests/unit/test_strategy_store.py tests/ui/test_strategy_panel.py -v
+- [X] T029 [US1] 在 src/cleanup_assistant/config/store.py 中实现策略序列化验证
+- [X] T030 [US1] 在 src/cleanup_assistant/ui/strategy_panel.py 中实现 StrategyPanel 控件
+- [X] T031 [US1] 在 src/cleanup_assistant/ui/models.py 中实现策略状态 UI 适配模型
+- [X] T032 [US1] 在 src/cleanup_assistant/ui/main_window.py 中集成策略面板
+- [X] T033 [US1] 在 src/cleanup_assistant/app.py 中添加加载和保存策略的应用入口
+- [X] T034 [US1] 运行 US1 验证：uv run pytest tests/unit/test_strategy_store.py tests/ui/test_strategy_panel.py -v
 
 **检查点**：策略配置可以独立工作。
 

@@ -11,9 +11,7 @@ _SAFETY_RANKS: dict[SafetyLevel, int] = {
     SafetyLevel.READ_ONLY: 3,
 }
 
-_DEFAULT_SELECTABLE: frozenset[SafetyLevel] = frozenset(
-    {SafetyLevel.SAFE, SafetyLevel.CAUTION}
-)
+_DEFAULT_SELECTABLE: frozenset[SafetyLevel] = frozenset({SafetyLevel.SAFE, SafetyLevel.CAUTION})
 
 
 def safety_rank(level: SafetyLevel) -> int:
