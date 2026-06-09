@@ -14,15 +14,21 @@ from cleanup_assistant.core.models import (
 NOW = datetime(2026, 6, 9, 12, 0, tzinfo=UTC)
 
 
-def make_finding(finding_id: str, path: Path) -> CleanupFinding:
+def make_finding(
+    finding_id: str,
+    path: Path | str,
+    *,
+    kind: FindingKind = FindingKind.FILE,
+    safety: SafetyLevel = SafetyLevel.SAFE,
+) -> CleanupFinding:
     return CleanupFinding(
         id=finding_id,
         category_id="windows_temp",
-        kind=FindingKind.FILE,
-        display_name=path.name,
+        kind=kind,
+        display_name=Path(path).name,
         location=str(path),
         estimated_size_bytes=100,
-        safety=SafetyLevel.SAFE,
+        safety=safety,
         recommendation="Delete after confirmation.",
         evidence=("Executor test fixture.",),
         selected_by_default=True,
@@ -89,6 +95,7 @@ def test_executor_continues_after_failure_and_logs_completed_skipped_failed(
         ExecutionStatus.SKIPPED.value: 1,
         ExecutionStatus.FAILED.value: 1,
     }
+    assert report.run_log.totals["safety"] == {SafetyLevel.SAFE.value: 4}
     assert report.run_log.totals["bytes_freed"] == 200
     assert [event["finding_id"] for event in report.run_log.events] == [
         "completed-before",
@@ -96,3 +103,64 @@ def test_executor_continues_after_failure_and_logs_completed_skipped_failed(
         "vanished",
         "completed-after",
     ]
+
+
+def test_executor_skips_unsafe_paths_before_deleting() -> None:
+    calls: list[Path] = []
+    plan = make_plan(
+        (
+            make_finding("drive-root", r"C:\\"),
+            make_finding("relative", r"relative\cache.tmp"),
+            make_finding("protected", r"C:\Windows\System32\cache.tmp"),
+            make_finding("temp-traversal", r"C:\Windows\Temp\..\System32\cache.tmp"),
+            make_finding("windows-temp", r"C:\Windows\Temp\cache.tmp"),
+        )
+    )
+
+    def delete_path(path: Path) -> int:
+        calls.append(path)
+        return 100
+
+    report = CleanupExecutor(delete_path=delete_path, clock=lambda: NOW).execute(plan)
+
+    assert calls == [Path(r"C:\Windows\Temp\cache.tmp")]
+    assert [result.status for result in report.results] == [
+        ExecutionStatus.SKIPPED,
+        ExecutionStatus.SKIPPED,
+        ExecutionStatus.SKIPPED,
+        ExecutionStatus.SKIPPED,
+        ExecutionStatus.COMPLETED,
+    ]
+    assert [result.error_code for result in report.results[:4]] == [
+        "unsafe_path",
+        "unsafe_path",
+        "unsafe_path",
+        "unsafe_path",
+    ]
+
+
+def test_executor_revalidates_plan_items_before_deleting_when_plan_is_mutated() -> None:
+    safe_finding = make_finding("safe", r"C:\Windows\Temp\safe.tmp")
+    plan = make_plan((safe_finding,))
+    read_only_registry = make_finding(
+        "registry",
+        r"HKCU\Software\StaleApp",
+        kind=FindingKind.REGISTRY_KEY,
+        safety=SafetyLevel.READ_ONLY,
+    )
+    plan.items = (read_only_registry,)
+    calls: list[Path] = []
+
+    def delete_path(path: Path) -> int:
+        calls.append(path)
+        return 100
+
+    report = CleanupExecutor(
+        delete_path=delete_path,
+        clock=lambda: NOW,
+    ).execute(plan)
+
+    assert calls == []
+    assert report.results[0].status is ExecutionStatus.SKIPPED
+    assert report.results[0].error_code == "unsupported_item"
+    assert report.run_log.totals["safety"] == {SafetyLevel.READ_ONLY.value: 1}

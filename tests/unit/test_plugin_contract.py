@@ -2,6 +2,7 @@ from collections.abc import Iterable
 from datetime import UTC, datetime
 
 import pytest
+
 from cleanup_assistant.core.models import (
     CleanupCategory,
     CleanupFinding,
@@ -12,6 +13,8 @@ from cleanup_assistant.plugins.contract import (
     CleanupPlugin,
     PluginContractError,
     ScanContext,
+    scan_validated_plugin,
+    validate_finding_from_plugin,
     validate_plugin_contract,
 )
 
@@ -61,7 +64,7 @@ class StaticFindingPlugin:
     plugin_id = "user_temp_plugin"
     display_name = "User temp files"
     version = "1.0.0"
-    categories = (
+    categories: tuple[CleanupCategory, ...] = (
         CleanupCategory(
             id="user_temp",
             label="User temporary files",
@@ -80,7 +83,7 @@ class StaticFindingPlugin:
 class RegistryFindingPlugin(StaticFindingPlugin):
     plugin_id = "registry_readonly"
     display_name = "Registry read-only scan"
-    categories = (
+    categories: tuple[CleanupCategory, ...] = (
         CleanupCategory(
             id="registry",
             label="Registry findings",
@@ -132,3 +135,48 @@ def test_registry_plugin_scan_can_only_return_read_only_findings() -> None:
     assert all(finding.kind is FindingKind.REGISTRY_KEY for finding in findings)
     assert all(finding.safety is SafetyLevel.READ_ONLY for finding in findings)
     assert all(finding.selected_by_default is False for finding in findings)
+
+
+def test_plugin_finding_validation_rejects_registry_category_as_file_safe() -> None:
+    bad_finding = make_finding(
+        kind=FindingKind.FILE,
+        safety=SafetyLevel.SAFE,
+        category_id="registry",
+    )
+
+    with pytest.raises(PluginContractError, match="registry"):
+        validate_finding_from_plugin(RegistryFindingPlugin(), bad_finding)
+
+
+def test_plugin_finding_validation_rejects_registry_kind_without_read_only_safety() -> None:
+    bad_finding = make_finding(
+        kind=FindingKind.REGISTRY_KEY,
+        safety=SafetyLevel.SAFE,
+        category_id="registry",
+    )
+
+    with pytest.raises(PluginContractError, match="READ_ONLY"):
+        validate_finding_from_plugin(RegistryFindingPlugin(), bad_finding)
+
+
+def test_plugin_finding_validation_accepts_registry_read_only_output() -> None:
+    finding = make_finding(
+        kind=FindingKind.REGISTRY_KEY,
+        safety=SafetyLevel.READ_ONLY,
+        category_id="registry",
+    )
+
+    validate_finding_from_plugin(RegistryFindingPlugin(), finding)
+
+
+def test_scan_validated_plugin_rejects_bad_plugin_output() -> None:
+    class BadRegistryPlugin(RegistryFindingPlugin):
+        def scan(self, context: ScanContext) -> Iterable[CleanupFinding]:
+            yield make_finding(
+                kind=FindingKind.FILE,
+                safety=SafetyLevel.SAFE,
+                category_id="registry",
+            )
+
+    with pytest.raises(PluginContractError, match="registry"):
+        tuple(scan_validated_plugin(BadRegistryPlugin(), make_context()))

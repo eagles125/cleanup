@@ -33,19 +33,19 @@
 - [X] T010 [P] 在 tests/unit/test_policy.py 中编写默认选择和只读排除的策略过滤测试
 - [X] T011 [P] 在 tests/unit/test_planner.py 中编写拒绝注册表和只读发现项的清理计划测试
 - [X] T012 [P] 在 tests/unit/test_executor.py 中编写执行结果日志测试
-- [ ] T013 在 src/cleanup_assistant/core/models.py 中实现带 slots 的 dataclass 领域模型
-- [ ] T014 在 src/cleanup_assistant/core/safety.py 中实现安全等级辅助函数和排序
-- [ ] T015 在 src/cleanup_assistant/plugins/contract.py 中实现插件协议和扫描上下文
-- [ ] T016 在 src/cleanup_assistant/core/policy.py 中实现清理策略过滤
-- [ ] T017 在 src/cleanup_assistant/core/planner.py 中实现清理计划验证
-- [ ] T018 在 src/cleanup_assistant/core/executor.py 中实现安全文件删除执行器和单项结果
-- [ ] T019 在 src/cleanup_assistant/core/logging_store.py 中实现 JSON Lines 日志存储
-- [ ] T020 在 src/cleanup_assistant/core/paths.py 中实现 Windows 感知的应用数据和安全路径辅助
-- [ ] T021 在 src/cleanup_assistant/config/defaults.py 中实现默认策略值
-- [ ] T022 在 src/cleanup_assistant/config/store.py 中实现 JSON 策略持久化
-- [ ] T023 在 src/cleanup_assistant/plugins/loader.py 中实现带失败隔离的插件加载器
-- [ ] T024 在 src/cleanup_assistant/ui/workers.py 中实现 Qt worker 取消 token 和批量 signal 辅助
-- [ ] T025 运行基础检查：uv run pytest tests/unit -v 和 uv run ruff check .
+- [X] T013 在 src/cleanup_assistant/core/models.py 中实现带 slots 的 dataclass 领域模型
+- [X] T014 在 src/cleanup_assistant/core/safety.py 中实现安全等级辅助函数和排序
+- [X] T015 在 src/cleanup_assistant/plugins/contract.py 中实现插件协议和扫描上下文
+- [X] T016 在 src/cleanup_assistant/core/policy.py 中实现清理策略过滤
+- [X] T017 在 src/cleanup_assistant/core/planner.py 中实现清理计划验证
+- [X] T018 在 src/cleanup_assistant/core/executor.py 中实现安全文件删除执行器和单项结果
+- [X] T019 在 src/cleanup_assistant/core/logging_store.py 中实现 JSON Lines 日志存储
+- [X] T020 在 src/cleanup_assistant/core/paths.py 中实现 Windows 感知的应用数据和安全路径辅助
+- [X] T021 在 src/cleanup_assistant/config/defaults.py 中实现默认策略值
+- [X] T022 在 src/cleanup_assistant/config/store.py 中实现 JSON 策略持久化
+- [X] T023 在 src/cleanup_assistant/plugins/loader.py 中实现带失败隔离的插件加载器
+- [X] T024 在 src/cleanup_assistant/ui/workers.py 中实现 Qt worker 取消 token 和批量 signal 辅助
+- [X] T025 运行基础检查：uv run pytest tests/unit -v 和 uv run ruff check .
 
 **检查点**：基础层可用后，用户故事可以开始实现。
 
