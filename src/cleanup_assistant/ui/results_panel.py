@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import QModelIndex, Qt
+from dataclasses import dataclass
+
+from PySide6.QtCore import QModelIndex, Qt, Signal
 from PySide6.QtGui import QMouseEvent
 from PySide6.QtWidgets import (
     QHBoxLayout,
@@ -17,7 +19,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from cleanup_assistant.core.models import CleanupFinding
+from cleanup_assistant.core.models import CleanupFinding, SafetyLevel
 from cleanup_assistant.ui.results_models import (
     CategorySummary,
     ResultsTreeModel,
@@ -26,6 +28,18 @@ from cleanup_assistant.ui.results_models import (
     filter_findings,
     format_size,
 )
+
+
+@dataclass(frozen=True, slots=True)
+class ResultsSummary:
+    """Aggregated result state for overview dashboards."""
+
+    total_count: int
+    selected_count: int
+    review_count: int
+    read_only_count: int
+    total_size_bytes: int
+    selected_size_bytes: int
 
 
 class CheckableResultsTreeView(QTreeView):
@@ -82,6 +96,8 @@ class CheckableResultsTreeView(QTreeView):
 
 class ResultsPanel(QWidget):
     """Widget for reviewing scan findings before cleanup planning."""
+
+    summary_changed = Signal()
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -141,6 +157,7 @@ class ResultsPanel(QWidget):
         self.tree_model.set_findings(self._findings)
         self._apply_filter()
         self.tree.expandAll()
+        self.summary_changed.emit()
 
     def append_findings(self, findings: tuple[CleanupFinding, ...]) -> None:
         """Append a scan batch and refresh the categorized view."""
@@ -166,11 +183,29 @@ class ResultsPanel(QWidget):
         self._refresh_summaries()
         self._update_selection_summary()
         self._show_default_details()
+        self.summary_changed.emit()
 
     def selected_findings(self) -> tuple[CleanupFinding, ...]:
         """Return selected cleanable findings for cleanup planning."""
 
         return self.tree_model.selected_findings()
+
+    def summary(self) -> ResultsSummary:
+        """Return aggregate result state for the overview page."""
+
+        selected = self.selected_findings()
+        return ResultsSummary(
+            total_count=len(self._findings),
+            selected_count=len(selected),
+            review_count=sum(
+                1 for finding in self._findings if finding.safety is SafetyLevel.REVIEW
+            ),
+            read_only_count=sum(
+                1 for finding in self._findings if finding.safety is SafetyLevel.READ_ONLY
+            ),
+            total_size_bytes=sum(finding.estimated_size_bytes or 0 for finding in self._findings),
+            selected_size_bytes=sum(finding.estimated_size_bytes or 0 for finding in selected),
+        )
 
     def _build_layout(self) -> None:
         root = QVBoxLayout(self)
@@ -208,6 +243,7 @@ class ResultsPanel(QWidget):
     def _refresh_after_selection_change(self) -> None:
         self._refresh_summaries()
         self._update_selection_summary()
+        self.summary_changed.emit()
 
     def _refresh_summaries(self) -> None:
         summaries = build_category_summaries(

@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QLabel, QTableView, QWidget
+from PySide6.QtWidgets import QLabel, QPushButton, QStackedWidget, QTableView, QWidget
 from pytestqt.qtbot import QtBot
 
 from cleanup_assistant.core.logging_store import JsonLinesLogStore
@@ -116,6 +116,9 @@ def test_main_window_integrates_log_panel(qtbot: QtBot, tmp_path: Path) -> None:
     window = MainWindow(make_strategy(), log_store=store)
     qtbot.addWidget(window)
 
-    assert window.tabs.count() == 3
-    assert window.tabs.tabText(2) == "日志"
+    log_nav = window.findChild(QPushButton, "logNavButton")
+    page_stack = window.findChild(QStackedWidget, "mainPageStack")
+
+    assert log_nav is not None
+    assert page_stack is not None
     assert window.findChild(QTableView, "logHistoryTable") is not None

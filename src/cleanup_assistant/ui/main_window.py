@@ -9,10 +9,14 @@ from typing import Protocol
 
 from PySide6.QtCore import QThread, Signal
 from PySide6.QtWidgets import (
+    QButtonGroup,
+    QFrame,
+    QHBoxLayout,
+    QLabel,
     QMainWindow,
     QMessageBox,
     QPushButton,
-    QTabWidget,
+    QStackedWidget,
     QVBoxLayout,
     QWidget,
 )
@@ -25,8 +29,10 @@ from cleanup_assistant.core.paths import log_file_path
 from cleanup_assistant.core.planner import PlanValidationError
 from cleanup_assistant.plugins.loader import load_plugins
 from cleanup_assistant.ui.log_panel import LogPanel
+from cleanup_assistant.ui.overview_panel import OverviewPanel, OverviewSummary
 from cleanup_assistant.ui.results_panel import ResultsPanel
 from cleanup_assistant.ui.strategy_panel import StrategyPanel
+from cleanup_assistant.ui.theme import modern_theme_qss
 from cleanup_assistant.ui.workers import CleanupWorker, ScanWorker
 
 BUILTIN_PLUGIN_MODULES = (
@@ -123,6 +129,7 @@ class MainWindow(QMainWindow):
     ) -> None:
         super().__init__(parent)
         self.setWindowTitle("Windows 清理助手")
+        self.setStyleSheet(modern_theme_qss())
         self._save_strategy = save_strategy
         self._scan_worker_factory = scan_worker_factory or self._default_scan_worker
         self._cleanup_runner = cleanup_runner or self._default_cleanup_runner
@@ -138,11 +145,10 @@ class MainWindow(QMainWindow):
         self._cleanup_report: CleanupExecutionReport | None = None
         self._cleanup_failed = False
 
-        self.tabs = QTabWidget()
         self.strategy_panel = StrategyPanel(strategy)
         self.strategy_panel.save_button.clicked.connect(self.save_strategy)
-        self.tabs.addTab(self.strategy_panel, "策略")
         self.results_panel = ResultsPanel()
+        self.results_panel.summary_changed.connect(self._refresh_overview_summary)
         self.start_scan_button = QPushButton("开始扫描")
         self.start_scan_button.setObjectName("startScanButton")
         self.start_scan_button.clicked.connect(self.start_scan)
@@ -150,10 +156,31 @@ class MainWindow(QMainWindow):
         self.run_cleanup_button.setObjectName("runCleanupButton")
         self.run_cleanup_button.clicked.connect(self.run_cleanup)
         self.results_panel.cancel_scan_button.clicked.connect(self.cancel_scan)
-        self.tabs.addTab(self._build_scan_page(), "结果")
+        self.scan_page = self._build_scan_page()
         self.log_panel = LogPanel(store=self._log_store)
-        self.tabs.addTab(self.log_panel, "日志")
-        self.setCentralWidget(self.tabs)
+        self.overview_panel = OverviewPanel()
+        self.overview_panel.start_scan_requested.connect(self.start_scan)
+        self.overview_panel.run_cleanup_requested.connect(self.run_cleanup)
+
+        self.page_stack = QStackedWidget()
+        self.page_stack.setObjectName("mainPageStack")
+        self.page_stack.addWidget(self.overview_panel)
+        self.page_stack.addWidget(self.scan_page)
+        self.page_stack.addWidget(self.strategy_panel)
+        self.page_stack.addWidget(self.log_panel)
+
+        self._nav_group = QButtonGroup(self)
+        self._nav_group.setExclusive(True)
+        self.overview_nav_button = self._create_nav_button("概览", "overviewNavButton")
+        self.results_nav_button = self._create_nav_button("扫描清理", "resultsNavButton")
+        self.strategy_nav_button = self._create_nav_button("策略", "strategyNavButton")
+        self.log_nav_button = self._create_nav_button("日志", "logNavButton")
+        self._connect_navigation()
+        self.setCentralWidget(self._build_modern_shell())
+        self.overview_nav_button.setChecked(True)
+        self.page_stack.setCurrentWidget(self.overview_panel)
+        self._refresh_overview_summary()
+        self._refresh_overview_log()
         if initial_status:
             self.statusBar().showMessage(initial_status)
 
@@ -169,6 +196,7 @@ class MainWindow(QMainWindow):
             self.statusBar().showMessage(f"策略保存失败：{exc}")
             return False
         self.statusBar().showMessage("策略已保存。")
+        self._refresh_sidebar_status()
         return True
 
     def start_scan(self) -> None:
@@ -352,6 +380,7 @@ class MainWindow(QMainWindow):
         if report is None:
             self.statusBar().showMessage("清理已提交。")
             self.log_panel.refresh()
+            self._refresh_overview_log()
             return
         self._remove_completed_findings(report)
         completed = report.run_log.totals["status"].get("completed", 0)
@@ -364,6 +393,7 @@ class MainWindow(QMainWindow):
             f"释放 {bytes_freed} 字节。"
         )
         self.log_panel.refresh()
+        self._refresh_overview_log()
 
     def _remove_completed_findings(self, report: CleanupExecutionReport) -> None:
         completed_ids = frozenset(
@@ -387,6 +417,102 @@ class MainWindow(QMainWindow):
 
     def _uses_custom_cleanup_runner(self) -> bool:
         return self._use_custom_cleanup_runner
+
+    def _build_modern_shell(self) -> QWidget:
+        root = QWidget()
+        root.setObjectName("modernRoot")
+        layout = QHBoxLayout(root)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(0)
+        layout.addWidget(self._build_sidebar())
+
+        content = QWidget()
+        content.setObjectName("modernContent")
+        content_layout = QVBoxLayout(content)
+        content_layout.setContentsMargins(22, 20, 22, 20)
+        content_layout.addWidget(self.page_stack)
+        layout.addWidget(content, 1)
+        return root
+
+    def _build_sidebar(self) -> QFrame:
+        sidebar = QFrame()
+        sidebar.setObjectName("modernSidebar")
+        sidebar.setFixedWidth(210)
+        layout = QVBoxLayout(sidebar)
+        layout.setContentsMargins(18, 20, 18, 18)
+        layout.setSpacing(12)
+
+        brand = QLabel("Windows 清理助手")
+        brand.setObjectName("brandTitleLabel")
+        layout.addWidget(brand)
+        layout.addSpacing(8)
+        layout.addWidget(self.overview_nav_button)
+        layout.addWidget(self.results_nav_button)
+        layout.addWidget(self.strategy_nav_button)
+        layout.addWidget(self.log_nav_button)
+        layout.addStretch(1)
+
+        self.sidebar_status_label = QLabel()
+        self.sidebar_status_label.setObjectName("sidebarStatusLabel")
+        self.sidebar_status_label.setWordWrap(True)
+        layout.addWidget(self.sidebar_status_label)
+        self._refresh_sidebar_status()
+        return sidebar
+
+    def _create_nav_button(self, text: str, object_name: str) -> QPushButton:
+        button = QPushButton(text)
+        button.setObjectName(object_name)
+        button.setCheckable(True)
+        self._nav_group.addButton(button)
+        return button
+
+    def _connect_navigation(self) -> None:
+        self.overview_nav_button.clicked.connect(
+            lambda: self.page_stack.setCurrentWidget(self.overview_panel)
+        )
+        self.results_nav_button.clicked.connect(
+            lambda: self.page_stack.setCurrentWidget(self.scan_page)
+        )
+        self.strategy_nav_button.clicked.connect(
+            lambda: self.page_stack.setCurrentWidget(self.strategy_panel)
+        )
+        self.log_nav_button.clicked.connect(
+            lambda: self.page_stack.setCurrentWidget(self.log_panel)
+        )
+
+    def _refresh_sidebar_status(self) -> None:
+        strategy = self.strategy_panel.strategy()
+        preview_text = "仅预览" if strategy.preview_only else "可执行清理"
+        self.sidebar_status_label.setText(
+            f"安全模式：{preview_text}\n"
+            f"注册表：{'只读扫描' if strategy.include_registry_scan else '不扫描'}\n"
+            f"最近文件保护：{strategy.skip_recent_hours} 小时"
+        )
+
+    def _refresh_overview_summary(self) -> None:
+        summary = self.results_panel.summary()
+        self.overview_panel.set_summary(
+            OverviewSummary(
+                total_count=summary.total_count,
+                selected_count=summary.selected_count,
+                review_count=summary.review_count,
+                read_only_count=summary.read_only_count,
+                total_size_bytes=summary.total_size_bytes,
+                selected_size_bytes=summary.selected_size_bytes,
+            )
+        )
+
+    def _refresh_overview_log(self) -> None:
+        summaries = self._log_store.latest_summaries(limit=1)
+        if not summaries:
+            self.overview_panel.set_recent_log_text("暂无日志。")
+            return
+        latest = summaries[0]
+        self.overview_panel.set_recent_log_text(
+            f"最近 {latest.run_type.value}：完成 {latest.completed_count}，"
+            f"跳过 {latest.skipped_count}，失败 {latest.failed_count}，"
+            f"释放 {latest.bytes_freed} 字节。"
+        )
 
 
 def build_main_window(store: JsonStrategyStore) -> MainWindow:
