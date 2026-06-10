@@ -185,16 +185,16 @@
 
 **目的**：项目加固、打包、文档和完整验证。
 
-- [ ] T076 [P] 在 README.md 中更新设置、扫描安全模型和打包说明
-- [ ] T077 [P] 在 docs/safety.md 中添加面向用户的安全说明和注册表只读策略
-- [ ] T078 [P] 在 docs/performance.md 中添加插件作者性能调优说明
-- [ ] T079 运行完整静态检查：uv run ruff format --check . 和 uv run ruff check .
-- [ ] T080 运行完整类型检查：uv run mypy src
-- [ ] T081 运行完整测试套件：uv run pytest -v
-- [ ] T082 运行性能套件：uv run pytest tests/performance -v
-- [ ] T083 按 specs/001-windows-cleanup-assistant/quickstart.md 执行 quickstart 验证
-- [ ] T084 使用 scripts/package.ps1 构建 Windows 分发包
-- [ ] T085 使用 git status --short --branch 验证 .venv、构建产物、日志和本地缓存未被跟踪
+- [X] T076 [P] 在 README.md 中更新设置、扫描安全模型和打包说明
+- [X] T077 [P] 在 docs/safety.md 中添加面向用户的安全说明和注册表只读策略
+- [X] T078 [P] 在 docs/performance.md 中添加插件作者性能调优说明
+- [X] T079 运行完整静态检查：uv run ruff format --check . 和 uv run ruff check .
+- [X] T080 运行完整类型检查：uv run mypy src
+- [X] T081 运行完整测试套件：uv run pytest -v
+- [X] T082 运行性能套件：uv run pytest tests/performance -v
+- [X] T083 按 specs/001-windows-cleanup-assistant/quickstart.md 执行 quickstart 验证
+- [X] T084 使用 scripts/package.ps1 构建 Windows 分发包
+- [X] T085 使用 git status --short --branch 验证 .venv、构建产物、日志和本地缓存未被跟踪
 
 ---
 
