@@ -32,18 +32,35 @@ class CheckableResultsTreeView(QTreeView):
     """Tree view that lets users toggle selectable rows by clicking the row."""
 
     def mousePressEvent(self, event: QMouseEvent) -> None:  # noqa: N802
-        super().mousePressEvent(event)
         if event.button() != Qt.MouseButton.LeftButton:
+            super().mousePressEvent(event)
             return
         position = event.position().toPoint()
         index = self.indexAt(position)
         model = self.model()
         if not index.isValid() or model is None:
-            return
-        if position.x() <= self.visualRect(index).left() + 32:
+            super().mousePressEvent(event)
             return
         current_state = model.data(index, Qt.ItemDataRole.CheckStateRole)
         if current_state is None:
+            super().mousePressEvent(event)
+            return
+        self.setCurrentIndex(index)
+        event.accept()
+
+    def mouseReleaseEvent(self, event: QMouseEvent) -> None:  # noqa: N802
+        if event.button() != Qt.MouseButton.LeftButton:
+            super().mouseReleaseEvent(event)
+            return
+        position = event.position().toPoint()
+        index = self.indexAt(position)
+        model = self.model()
+        if not index.isValid() or model is None:
+            super().mouseReleaseEvent(event)
+            return
+        current_state = model.data(index, Qt.ItemDataRole.CheckStateRole)
+        if current_state is None:
+            super().mouseReleaseEvent(event)
             return
         next_state = (
             Qt.CheckState.Unchecked
@@ -51,6 +68,7 @@ class CheckableResultsTreeView(QTreeView):
             else Qt.CheckState.Checked
         )
         model.setData(index, next_state, Qt.ItemDataRole.CheckStateRole)
+        event.accept()
 
 
 class ResultsPanel(QWidget):

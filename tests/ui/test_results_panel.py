@@ -246,10 +246,13 @@ def test_results_panel_toggles_selection_when_tree_rows_are_clicked(qtbot: QtBot
 
     tree.expandAll()
 
+    right_side_click = tree.visualRect(browser_child).center()
+    right_side_click.setX(tree.viewport().width() - 8)
+
     qtbot.mouseClick(
         tree.viewport(),
         Qt.MouseButton.LeftButton,
-        pos=tree.visualRect(browser_child).center(),
+        pos=right_side_click,
     )
 
     assert "review-cache" in selected_finding_ids(panel)
