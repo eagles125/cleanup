@@ -41,6 +41,9 @@ class CheckableResultsTreeView(QTreeView):
         if not index.isValid() or model is None:
             super().mousePressEvent(event)
             return
+        if self._is_expander_click(index, position):
+            super().mousePressEvent(event)
+            return
         current_state = model.data(index, Qt.ItemDataRole.CheckStateRole)
         if current_state is None:
             super().mousePressEvent(event)
@@ -58,6 +61,9 @@ class CheckableResultsTreeView(QTreeView):
         if not index.isValid() or model is None:
             super().mouseReleaseEvent(event)
             return
+        if self._is_expander_click(index, position):
+            super().mouseReleaseEvent(event)
+            return
         current_state = model.data(index, Qt.ItemDataRole.CheckStateRole)
         if current_state is None:
             super().mouseReleaseEvent(event)
@@ -69,6 +75,9 @@ class CheckableResultsTreeView(QTreeView):
         )
         model.setData(index, next_state, Qt.ItemDataRole.CheckStateRole)
         event.accept()
+
+    def _is_expander_click(self, index: QModelIndex, position: object) -> bool:
+        return self.model().hasChildren(index) and position.x() < self.visualRect(index).left()
 
 
 class ResultsPanel(QWidget):

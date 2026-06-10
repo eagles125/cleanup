@@ -392,6 +392,14 @@ class ResultsTreeModel(QAbstractItemModel):
                 self.index(self.rowCount() - 1, 0),
                 [Qt.ItemDataRole.CheckStateRole],
             )
+            for row, category in enumerate(self._categories):
+                parent_index = self.index(row, 0)
+                if category.findings:
+                    self.dataChanged.emit(
+                        self.index(0, 0, parent_index),
+                        self.index(len(category.findings) - 1, 0, parent_index),
+                        [Qt.ItemDataRole.CheckStateRole],
+                    )
         self.selection_changed.emit()
 
 

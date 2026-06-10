@@ -4,6 +4,7 @@ from datetime import UTC, datetime
 
 import pytest
 from PySide6.QtCore import Qt
+from PySide6.QtTest import QSignalSpy
 
 from cleanup_assistant.core.models import CleanupFinding, FindingKind, SafetyLevel
 from cleanup_assistant.ui.results_models import ResultsTreeModel
@@ -86,6 +87,32 @@ def test_results_tree_model_selects_category_and_child_items() -> None:
     assert model.setData(temp_category, Qt.CheckState.Unchecked, Qt.ItemDataRole.CheckStateRole)
     assert tuple(item.id for item in model.selected_findings()) == ()
     assert model.data(temp_category, Qt.ItemDataRole.CheckStateRole) == Qt.CheckState.Unchecked
+
+
+def test_results_tree_model_emits_child_check_state_updates_for_bulk_selection() -> None:
+    model = ResultsTreeModel()
+    model.set_findings(sample_findings())
+    spy = QSignalSpy(model.dataChanged)
+
+    model.select_all_cleanable()
+
+    temp_category = model.index(0, 0)
+    temp_review = model.index(1, 0, temp_category)
+    assert model.data(temp_review, Qt.ItemDataRole.CheckStateRole) == Qt.CheckState.Checked
+    assert any(
+        spy.at(index)[0] == temp_review or spy.at(index)[1] == temp_review
+        for index in range(spy.count())
+    )
+
+    spy = QSignalSpy(model.dataChanged)
+    model.clear_selection()
+
+    temp_safe = model.index(0, 0, temp_category)
+    assert model.data(temp_safe, Qt.ItemDataRole.CheckStateRole) == Qt.CheckState.Unchecked
+    assert any(
+        spy.at(index)[0] == temp_safe or spy.at(index)[1] == temp_safe
+        for index in range(spy.count())
+    )
 
 
 def test_results_tree_model_rejects_read_only_registry_selection() -> None:

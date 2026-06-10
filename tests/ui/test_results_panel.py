@@ -283,6 +283,31 @@ def test_results_panel_toggles_selection_when_tree_rows_are_clicked(qtbot: QtBot
     assert "registry-key" not in selected_finding_ids(panel)
 
 
+def test_results_panel_expander_click_does_not_toggle_category_selection(qtbot: QtBot) -> None:
+    panel = build_panel(qtbot)
+    tree = panel.findChild(QTreeView, "resultsTree")
+
+    assert tree is not None
+    model = tree.model()
+    assert model is not None
+
+    windows_category = model.index(0, 0)
+    assert tree.isExpanded(windows_category)
+    assert "safe-temp" in selected_finding_ids(panel)
+
+    expander_click = tree.visualRect(windows_category).center()
+    expander_click.setX(4)
+
+    qtbot.mouseClick(
+        tree.viewport(),
+        Qt.MouseButton.LeftButton,
+        pos=expander_click,
+    )
+
+    assert not tree.isExpanded(windows_category)
+    assert "safe-temp" in selected_finding_ids(panel)
+
+
 def test_results_panel_prevents_read_only_finding_selection(qtbot: QtBot) -> None:
     panel = build_panel(qtbot)
     select_all = panel.findChild(QPushButton, "selectAllResultsButton")
