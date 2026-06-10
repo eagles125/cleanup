@@ -17,6 +17,7 @@ DEFAULT_ENABLED_CATEGORIES = frozenset(
         "update_leftovers",
         "installer_cache",
         "thumbnails",
+        "recycle_bin",
         "registry",
     }
 )
@@ -30,6 +31,7 @@ DEFAULT_SELECTED_CATEGORIES = frozenset(
         "crash_dumps",
         "update_leftovers",
         "thumbnails",
+        "recycle_bin",
     }
 )
 DEFAULT_SKIP_RECENT_HOURS = 24

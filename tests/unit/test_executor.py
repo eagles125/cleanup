@@ -164,3 +164,34 @@ def test_executor_revalidates_plan_items_before_deleting_when_plan_is_mutated() 
     assert report.results[0].status is ExecutionStatus.SKIPPED
     assert report.results[0].error_code == "unsupported_item"
     assert report.run_log.totals["safety"] == {SafetyLevel.READ_ONLY.value: 1}
+
+
+def test_executor_uses_recycle_bin_adapter_for_confirmed_recycle_bin_items() -> None:
+    recycle_bin_finding = make_finding(
+        "recycle-bin-item",
+        r"C:\$Recycle.Bin\S-1-5-21-test\$R12345.tmp",
+        kind=FindingKind.RECYCLE_BIN_ITEM,
+        safety=SafetyLevel.CAUTION,
+    )
+    plan = make_plan((recycle_bin_finding,))
+    file_calls: list[Path] = []
+    recycle_bin_calls: list[Path] = []
+
+    def delete_path(path: Path) -> int:
+        file_calls.append(path)
+        return 100
+
+    def delete_recycle_bin_item(path: Path) -> int:
+        recycle_bin_calls.append(path)
+        return 64
+
+    report = CleanupExecutor(
+        delete_path=delete_path,
+        delete_recycle_bin_item=delete_recycle_bin_item,
+        clock=lambda: NOW,
+    ).execute(plan)
+
+    assert file_calls == []
+    assert recycle_bin_calls == [Path(r"C:\$Recycle.Bin\S-1-5-21-test\$R12345.tmp")]
+    assert report.results[0].status is ExecutionStatus.COMPLETED
+    assert report.results[0].bytes_freed == 64

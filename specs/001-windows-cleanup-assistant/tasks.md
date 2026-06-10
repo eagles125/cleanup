@@ -92,20 +92,20 @@
 
 ### 用户故事 2 实现
 
-- [ ] T040 [P] [US2] 在 src/cleanup_assistant/plugins/builtins/temp_files.py 中实现 Windows 与用户临时文件插件
-- [ ] T041 [P] [US2] 在 src/cleanup_assistant/plugins/builtins/recycle_bin.py 中实现回收站发现插件
-- [ ] T042 [P] [US2] 在 src/cleanup_assistant/plugins/builtins/browser_cache.py 中实现浏览器缓存插件
-- [ ] T043 [P] [US2] 在 src/cleanup_assistant/plugins/builtins/app_cache.py 中实现应用缓存插件
-- [ ] T044 [P] [US2] 在 src/cleanup_assistant/plugins/builtins/logs.py 中实现日志插件
-- [ ] T045 [P] [US2] 在 src/cleanup_assistant/plugins/builtins/crash_dumps.py 中实现崩溃转储插件
-- [ ] T046 [P] [US2] 在 src/cleanup_assistant/plugins/builtins/update_leftovers.py 中实现更新残留插件
-- [ ] T047 [P] [US2] 在 src/cleanup_assistant/plugins/builtins/installer_cache.py 中实现安装器缓存插件
-- [ ] T048 [P] [US2] 在 src/cleanup_assistant/plugins/builtins/thumbnails.py 中实现缩略图缓存插件
-- [ ] T049 [P] [US2] 在 src/cleanup_assistant/plugins/registry.py 中实现只读注册表发现插件
-- [ ] T050 [US2] 在 src/cleanup_assistant/ui/workers.py 中实现带批量流式结果的扫描编排 worker
-- [ ] T051 [US2] 在 src/cleanup_assistant/ui/results_panel.py 中实现结果表格和过滤
-- [ ] T052 [US2] 在 src/cleanup_assistant/ui/main_window.py 中集成扫描动作、进度、取消和结果
-- [ ] T053 [US2] 运行 US2 验证：uv run pytest tests/integration/test_builtin_plugins.py tests/integration/test_scan_workflow.py tests/performance/test_large_scan.py tests/ui/test_results_panel.py -v
+- [X] T040 [P] [US2] 在 src/cleanup_assistant/plugins/builtins/temp_files.py 中实现 Windows 与用户临时文件插件
+- [X] T041 [P] [US2] 在 src/cleanup_assistant/plugins/builtins/recycle_bin.py 中实现回收站发现插件
+- [X] T042 [P] [US2] 在 src/cleanup_assistant/plugins/builtins/browser_cache.py 中实现浏览器缓存插件
+- [X] T043 [P] [US2] 在 src/cleanup_assistant/plugins/builtins/app_cache.py 中实现应用缓存插件
+- [X] T044 [P] [US2] 在 src/cleanup_assistant/plugins/builtins/logs.py 中实现日志插件
+- [X] T045 [P] [US2] 在 src/cleanup_assistant/plugins/builtins/crash_dumps.py 中实现崩溃转储插件
+- [X] T046 [P] [US2] 在 src/cleanup_assistant/plugins/builtins/update_leftovers.py 中实现更新残留插件
+- [X] T047 [P] [US2] 在 src/cleanup_assistant/plugins/builtins/installer_cache.py 中实现安装器缓存插件
+- [X] T048 [P] [US2] 在 src/cleanup_assistant/plugins/builtins/thumbnails.py 中实现缩略图缓存插件
+- [X] T049 [P] [US2] 在 src/cleanup_assistant/plugins/registry.py 中实现只读注册表发现插件
+- [X] T050 [US2] 在 src/cleanup_assistant/ui/workers.py 中实现带批量流式结果的扫描编排 worker
+- [X] T051 [US2] 在 src/cleanup_assistant/ui/results_panel.py 中实现结果表格和过滤
+- [X] T052 [US2] 在 src/cleanup_assistant/ui/main_window.py 中集成扫描动作、进度、取消和结果
+- [X] T053 [US2] 运行 US2 验证：uv run pytest tests/integration/test_builtin_plugins.py tests/integration/test_scan_workflow.py tests/performance/test_large_scan.py tests/ui/test_results_panel.py -v
 
 **检查点**：扫描和审查工作流可独立工作，尚不包含删除。
 
@@ -119,17 +119,17 @@
 
 ### 用户故事 3 测试
 
-- [ ] T054 [P] [US3] 在 tests/integration/test_scan_plan_execute_log.py 中编写扫描-计划-确认-执行-日志集成测试
-- [ ] T055 [P] [US3] 在 tests/ui/test_cleanup_confirmation.py 中编写清理确认 UI 冒烟测试
-- [ ] T056 [US3] 运行 US3 测试并确认实现前失败：uv run pytest tests/integration/test_scan_plan_execute_log.py tests/ui/test_cleanup_confirmation.py -v
+- [X] T054 [P] [US3] 在 tests/integration/test_scan_plan_execute_log.py 中编写扫描-计划-确认-执行-日志集成测试
+- [X] T055 [P] [US3] 在 tests/ui/test_cleanup_confirmation.py 中编写清理确认 UI 冒烟测试
+- [X] T056 [US3] 运行 US3 测试并确认实现前失败：uv run pytest tests/integration/test_scan_plan_execute_log.py tests/ui/test_cleanup_confirmation.py -v
 
 ### 用户故事 3 实现
 
-- [ ] T057 [US3] 在 src/cleanup_assistant/ui/main_window.py 中实现清理确认对话框
-- [ ] T058 [US3] 在 src/cleanup_assistant/ui/workers.py 中实现支持取消的清理执行 worker
-- [ ] T059 [US3] 在 src/cleanup_assistant/ui/main_window.py 中连接 planner、executor、进度和最终摘要
-- [ ] T060 [US3] 在 src/cleanup_assistant/core/executor.py 中添加受确认保护的回收站清理执行适配
-- [ ] T061 [US3] 运行 US3 验证：uv run pytest tests/integration/test_scan_plan_execute_log.py tests/ui/test_cleanup_confirmation.py -v
+- [X] T057 [US3] 在 src/cleanup_assistant/ui/main_window.py 中实现清理确认对话框
+- [X] T058 [US3] 在 src/cleanup_assistant/ui/workers.py 中实现支持取消的清理执行 worker
+- [X] T059 [US3] 在 src/cleanup_assistant/ui/main_window.py 中连接 planner、executor、进度和最终摘要
+- [X] T060 [US3] 在 src/cleanup_assistant/core/executor.py 中添加受确认保护的回收站清理执行适配
+- [X] T061 [US3] 运行 US3 验证：uv run pytest tests/integration/test_scan_plan_execute_log.py tests/ui/test_cleanup_confirmation.py -v
 
 **检查点**：确认后的清理只删除合格且已批准的项目。
 

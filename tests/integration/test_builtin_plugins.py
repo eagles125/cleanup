@@ -122,6 +122,16 @@ def make_builtin_scan_fixture(tmp_path: Path) -> tuple[dict[str, str], dict[str,
     return environ, expected_locations
 
 
+def make_firefox_profile_fixture(tmp_path: Path) -> tuple[dict[str, str], Path, Path]:
+    local_app_data = tmp_path / "Users" / "Ada" / "AppData" / "Local"
+    profile = local_app_data / "Mozilla" / "Firefox" / "Profiles" / "profile.default"
+    cache_file = profile / "cache2" / "entries" / "cache-entry.bin"
+    sensitive_file = profile / "places.sqlite"
+    write_fixture_file(cache_file)
+    write_fixture_file(sensitive_file)
+    return {"LOCALAPPDATA": str(local_app_data)}, cache_file, sensitive_file
+
+
 def test_builtin_plugin_modules_load_and_cover_required_categories() -> None:
     result = load_plugins(BUILTIN_PLUGIN_MODULES)
 
@@ -166,6 +176,21 @@ def test_builtin_plugins_discover_each_required_file_category(tmp_path: Path) ->
     assert {finding.safety for finding in findings} >= {SafetyLevel.SAFE, SafetyLevel.CAUTION}
 
 
+def test_builtin_browser_plugin_limits_firefox_scan_to_cache_directories(tmp_path: Path) -> None:
+    result = load_plugins(("cleanup_assistant.plugins.builtins.browser_cache",))
+    environ, cache_file, sensitive_file = make_firefox_profile_fixture(tmp_path)
+
+    findings = tuple(
+        finding
+        for plugin in result.plugins
+        for finding in scan_validated_plugin(plugin, make_context(environ))
+    )
+    locations = {finding.location for finding in findings}
+
+    assert str(cache_file) in locations
+    assert str(sensitive_file) not in locations
+
+
 def test_builtin_registry_plugin_reports_any_real_findings_as_read_only() -> None:
     result = load_plugins(BUILTIN_PLUGIN_MODULES)
     registry_plugins = tuple(
@@ -179,11 +204,21 @@ def test_builtin_registry_plugin_reports_any_real_findings_as_read_only() -> Non
     findings = tuple(
         finding
         for plugin in registry_plugins
-        for finding in scan_validated_plugin(plugin, make_context())
+        for finding in scan_validated_plugin(
+            plugin,
+            make_context(
+                {
+                    "REGISTRY_STALE_KEYS": (
+                        r"HKCU\Software\CleanupAssistantFixture;"
+                        r"HKLM\Software\CleanupAssistantFixture"
+                    )
+                }
+            ),
+        )
     )
 
-    if findings:
-        assert all_categories(findings) == frozenset({"registry"})
-        assert all(finding.kind is FindingKind.REGISTRY_KEY for finding in findings)
-        assert all(finding.safety is SafetyLevel.READ_ONLY for finding in findings)
-        assert all(finding.selected_by_default is False for finding in findings)
+    assert len(findings) == 2
+    assert all_categories(findings) == frozenset({"registry"})
+    assert all(finding.kind is FindingKind.REGISTRY_KEY for finding in findings)
+    assert all(finding.safety is SafetyLevel.READ_ONLY for finding in findings)
+    assert all(finding.selected_by_default is False for finding in findings)

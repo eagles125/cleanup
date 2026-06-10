@@ -21,6 +21,7 @@ CATEGORY_LABELS: dict[str, str] = {
     "update_leftovers": "更新残留",
     "installer_cache": "安装器缓存",
     "thumbnails": "缩略图缓存",
+    "recycle_bin": "回收站",
     "registry": "注册表扫描",
 }
 

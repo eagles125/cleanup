@@ -120,7 +120,11 @@ class CleanupPlan:
             msg = "estimated_total_bytes must be >= 0"
             raise ValueError(msg)
         for item in self.items:
-            if item.kind not in (FindingKind.FILE, FindingKind.DIRECTORY):
+            if item.kind not in (
+                FindingKind.FILE,
+                FindingKind.DIRECTORY,
+                FindingKind.RECYCLE_BIN_ITEM,
+            ):
                 msg = f"CleanupPlan cannot contain unsupported item kind: {item.kind.value}"
                 raise ValueError(msg)
             if item.safety is SafetyLevel.READ_ONLY:

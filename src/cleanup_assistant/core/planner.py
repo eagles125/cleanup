@@ -63,12 +63,27 @@ def _validate_plan_item(
     if finding.safety is SafetyLevel.READ_ONLY:
         msg = f"read-only findings cannot be planned: {finding.id}"
         raise PlanValidationError(msg)
-    if finding.kind not in (FindingKind.FILE, FindingKind.DIRECTORY):
+    if finding.kind not in (
+        FindingKind.FILE,
+        FindingKind.DIRECTORY,
+        FindingKind.RECYCLE_BIN_ITEM,
+    ):
         msg = f"unsupported cleanup item kind: {finding.kind.value}"
+        raise PlanValidationError(msg)
+    if finding.kind is FindingKind.RECYCLE_BIN_ITEM and not _is_recycle_bin_path(
+        finding.location,
+        safe_paths=safe_paths,
+    ):
+        msg = f"unsafe recycle bin path for finding {finding.id}: {finding.location}"
         raise PlanValidationError(msg)
     if not safe_paths.is_allowed_cleanup_path(finding.location, strategy.excluded_paths):
         msg = f"unsafe cleanup path for finding {finding.id}: {finding.location}"
         raise PlanValidationError(msg)
+
+
+def _is_recycle_bin_path(location: str, *, safe_paths: SafePathHelper) -> bool:
+    normalized = safe_paths.normalize(location)
+    return normalized.endswith("\\$recycle.bin") or "\\$recycle.bin\\" in normalized
 
 
 def _strategy_summary(strategy: CleanupStrategy) -> dict[str, object]:

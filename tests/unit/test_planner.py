@@ -57,23 +57,29 @@ def make_finding(
     )
 
 
-def test_planner_builds_plan_for_confirmed_file_and_directory_findings() -> None:
+def test_planner_builds_plan_for_confirmed_file_directory_and_recycle_bin_findings() -> None:
     file_finding = make_finding("safe-file")
     directory_finding = make_finding(
         "caution-directory",
         kind=FindingKind.DIRECTORY,
         safety=SafetyLevel.CAUTION,
     )
+    recycle_bin_finding = make_finding(
+        "recycle-bin-item",
+        kind=FindingKind.RECYCLE_BIN_ITEM,
+        category_id="recycle_bin",
+        location=r"C:\$Recycle.Bin\S-1-5-21-test\$R12345.tmp",
+    )
 
     plan = create_cleanup_plan(
-        (file_finding, directory_finding),
+        (file_finding, directory_finding, recycle_bin_finding),
         strategy=make_strategy(),
         confirmed=True,
         now=NOW,
     )
 
-    assert plan.items == (file_finding, directory_finding)
-    assert plan.estimated_total_bytes == 512
+    assert plan.items == (file_finding, directory_finding, recycle_bin_finding)
+    assert plan.estimated_total_bytes == 768
     assert plan.requires_elevation is False
 
 

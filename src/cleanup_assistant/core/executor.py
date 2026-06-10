@@ -40,10 +40,12 @@ class CleanupExecutor:
         self,
         *,
         delete_path: DeletePath | None = None,
+        delete_recycle_bin_item: DeletePath | None = None,
         clock: Callable[[], datetime] | None = None,
         safe_paths: SafePathHelper | None = None,
     ) -> None:
         self._delete_path = delete_path or _delete_path
+        self._delete_recycle_bin_item = delete_recycle_bin_item or _delete_path
         self._clock = clock or (lambda: datetime.now(UTC))
         self._safe_paths = safe_paths or SafePathHelper.default()
 
@@ -91,7 +93,11 @@ class CleanupExecutor:
         finding: CleanupFinding,
         excluded_paths: frozenset[str],
     ) -> ExecutionResult:
-        if finding.kind not in (FindingKind.FILE, FindingKind.DIRECTORY):
+        if finding.kind not in (
+            FindingKind.FILE,
+            FindingKind.DIRECTORY,
+            FindingKind.RECYCLE_BIN_ITEM,
+        ):
             return ExecutionResult(
                 finding_id=finding.id,
                 status=ExecutionStatus.SKIPPED,
@@ -119,7 +125,12 @@ class CleanupExecutor:
             )
 
         try:
-            bytes_freed = self._delete_path(path)
+            delete_path = (
+                self._delete_recycle_bin_item
+                if finding.kind is FindingKind.RECYCLE_BIN_ITEM
+                else self._delete_path
+            )
+            bytes_freed = delete_path(path)
         except FileNotFoundError:
             return ExecutionResult(
                 finding_id=finding.id,

@@ -61,6 +61,13 @@ def sample_findings() -> tuple[CleanupFinding, ...]:
         make_finding("safe-temp", selected_by_default=True),
         make_finding("review-cache", category_id="browser_cache", safety=SafetyLevel.REVIEW),
         make_finding(
+            "recycle-bin-item",
+            category_id="recycle_bin",
+            kind=FindingKind.RECYCLE_BIN_ITEM,
+            safety=SafetyLevel.CAUTION,
+            selected_by_default=True,
+        ),
+        make_finding(
             "registry-key",
             category_id="registry",
             kind=FindingKind.REGISTRY_KEY,
@@ -159,11 +166,11 @@ def test_results_panel_selects_and_clears_cleanable_findings(qtbot: QtBot) -> No
 
     assert select_all is not None
     assert clear_selection is not None
-    assert selected_finding_ids(panel) == ("safe-temp",)
+    assert selected_finding_ids(panel) == ("safe-temp", "recycle-bin-item")
 
     qtbot.mouseClick(select_all, Qt.MouseButton.LeftButton)
 
-    assert selected_finding_ids(panel) == ("safe-temp", "review-cache")
+    assert selected_finding_ids(panel) == ("safe-temp", "review-cache", "recycle-bin-item")
 
     qtbot.mouseClick(clear_selection, Qt.MouseButton.LeftButton)
 
