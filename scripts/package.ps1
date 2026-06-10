@@ -23,6 +23,7 @@ try {
         "--workpath", "build",
         "--specpath", "build",
         "--collect-all", "PySide6",
+        "--collect-submodules", "cleanup_assistant.plugins",
         "src\cleanup_assistant\app.py"
     )
 

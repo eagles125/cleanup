@@ -237,6 +237,8 @@ class MainWindow(QMainWindow):
 
     def _start_background_scan(self, worker: ScanWorkerLike) -> None:
         self.start_scan_button.setEnabled(False)
+        self.results_panel.progress_bar.setRange(0, 0)
+        self.statusBar().showMessage("正在扫描。")
         self._scan_thread = ScanThread(worker, self)
         self._scan_thread.batch_ready.connect(self._append_scan_batch)
         self._scan_thread.scan_error.connect(self._report_scan_error)
@@ -263,6 +265,8 @@ class MainWindow(QMainWindow):
     def _finish_scan(self) -> None:
         if self._cleanup_worker is None:
             self.start_scan_button.setEnabled(True)
+        self.results_panel.progress_bar.setRange(0, 100)
+        self.results_panel.progress_bar.setValue(0)
         if self._scan_failed:
             self.statusBar().showMessage(
                 f"扫描结束：发生错误，已保留 {len(self._scan_findings)} 项。"

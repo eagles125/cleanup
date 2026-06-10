@@ -1,12 +1,22 @@
 from __future__ import annotations
 
+from collections.abc import Iterator
+from time import sleep
+
 import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QPushButton
 from pytestqt.qtbot import QtBot
 
-from cleanup_assistant.core.models import CleanupFinding, CleanupStrategy, FindingKind, SafetyLevel
+from cleanup_assistant.core.models import (
+    CleanupCategory,
+    CleanupFinding,
+    CleanupStrategy,
+    FindingKind,
+    SafetyLevel,
+)
 from cleanup_assistant.ui.main_window import MainWindow
+from cleanup_assistant.ui.workers import ScanWorker
 
 pytestmark = pytest.mark.ui
 
@@ -68,6 +78,27 @@ class FailingScanWorker:
         raise RuntimeError("fixture failure")
 
 
+class SlowPlugin:
+    plugin_id = "slow_scan"
+    display_name = "Slow scan"
+    version = "1.0.0"
+    categories = (
+        CleanupCategory(
+            id="user_temp",
+            label="User temp",
+            description="Fixture category.",
+            source="test",
+            requires_elevation=False,
+            default_enabled=True,
+        ),
+    )
+    requires_elevation = False
+
+    def scan(self, _context: object) -> Iterator[CleanupFinding]:
+        sleep(0.25)
+        yield finding()
+
+
 def test_main_window_scan_action_streams_results_and_cancel_signal(qtbot: QtBot) -> None:
     worker = FakeScanWorker((finding(),))
 
@@ -91,6 +122,28 @@ def test_main_window_scan_action_streams_results_and_cancel_signal(qtbot: QtBot)
     qtbot.mouseClick(cancel_scan, Qt.MouseButton.LeftButton)
 
     assert worker.cancelled is True
+
+
+def test_main_window_background_scan_shows_visible_activity(qtbot: QtBot) -> None:
+    def worker_factory(strategy: CleanupStrategy) -> ScanWorker:
+        return ScanWorker(plugins=(SlowPlugin(),), strategy=strategy, batch_size=1)
+
+    window = MainWindow(default_strategy(), scan_worker_factory=worker_factory)
+    qtbot.addWidget(window)
+
+    start_scan = window.findChild(QPushButton, "startScanButton")
+
+    assert start_scan is not None
+
+    qtbot.mouseClick(start_scan, Qt.MouseButton.LeftButton)
+
+    assert window.statusBar().currentMessage() == "正在扫描。"
+    assert window.results_panel.progress_bar.minimum() == 0
+    assert window.results_panel.progress_bar.maximum() == 0
+    assert start_scan.isEnabled() is False
+
+    qtbot.waitUntil(lambda: start_scan.isEnabled(), timeout=2000)
+    assert window.results_panel.table_model.rowCount() == 1
 
 
 def test_main_window_preserves_scan_error_status(qtbot: QtBot) -> None:
