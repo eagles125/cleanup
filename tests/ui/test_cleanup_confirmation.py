@@ -8,7 +8,17 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QMessageBox, QPushButton
 from pytestqt.qtbot import QtBot
 
-from cleanup_assistant.core.models import CleanupFinding, CleanupStrategy, FindingKind, SafetyLevel
+from cleanup_assistant.core.executor import CleanupExecutionReport
+from cleanup_assistant.core.models import (
+    CleanupFinding,
+    CleanupStrategy,
+    ExecutionResult,
+    ExecutionStatus,
+    FindingKind,
+    RunLog,
+    RunType,
+    SafetyLevel,
+)
 from cleanup_assistant.ui.main_window import MainWindow
 
 pytestmark = pytest.mark.ui
@@ -62,6 +72,34 @@ class FakeScanWorker:
 
     def scan_batches(self) -> tuple[tuple[CleanupFinding, ...], ...]:
         return (self._batch,)
+
+
+def make_cleanup_report(
+    results: tuple[ExecutionResult, ...],
+) -> CleanupExecutionReport:
+    completed_bytes = sum(
+        result.bytes_freed or 0
+        for result in results
+        if result.status is ExecutionStatus.COMPLETED
+    )
+    status_counts: dict[str, int] = {}
+    for result in results:
+        status_counts[result.status.value] = status_counts.get(result.status.value, 0) + 1
+    return CleanupExecutionReport(
+        results=results,
+        run_log=RunLog(
+            run_id="run-ui-fixture",
+            run_type=RunType.CLEANUP,
+            started_at=NOW,
+            finished_at=NOW,
+            strategy_summary={"preview_only": False},
+            totals={
+                "status": status_counts,
+                "bytes_freed": completed_bytes,
+            },
+            events=(),
+        ),
+    )
 
 
 def test_main_window_requires_confirmation_before_cleanup(
@@ -172,8 +210,8 @@ def test_main_window_executes_only_selected_cleanable_findings_after_confirmatio
     def worker_factory(_strategy: CleanupStrategy) -> FakeScanWorker:
         return FakeScanWorker(findings)
 
-    def fake_confirm(*_args: object, **_kwargs: object) -> QMessageBox.StandardButton:
-        return QMessageBox.StandardButton.Yes
+    def fake_confirm(*_args: object, **_kwargs: object) -> int:
+        return QMessageBox.StandardButton.Yes.value
 
     monkeypatch.setattr(QMessageBox, "question", fake_confirm)
 
@@ -197,3 +235,68 @@ def test_main_window_executes_only_selected_cleanable_findings_after_confirmatio
 
     assert executed == [("approved",)]
     assert "已提交" in window.statusBar().currentMessage()
+
+
+def test_main_window_removes_completed_findings_after_cleanup_report(
+    monkeypatch: pytest.MonkeyPatch,
+    qtbot: QtBot,
+) -> None:
+    findings = (
+        make_finding("completed"),
+        make_finding("failed", location=r"C:\Users\Ada\AppData\Local\Temp\locked.tmp"),
+    )
+
+    def worker_factory(_strategy: CleanupStrategy) -> FakeScanWorker:
+        return FakeScanWorker(findings)
+
+    def fake_confirm(*_args: object, **_kwargs: object) -> QMessageBox.StandardButton:
+        return QMessageBox.StandardButton.Yes
+
+    def cleanup_runner(
+        _selected: tuple[CleanupFinding, ...],
+        _strategy: CleanupStrategy,
+    ) -> CleanupExecutionReport:
+        return make_cleanup_report(
+            (
+                ExecutionResult(
+                    finding_id="completed",
+                    status=ExecutionStatus.COMPLETED,
+                    bytes_freed=256,
+                    message="Deleted.",
+                ),
+                ExecutionResult(
+                    finding_id="failed",
+                    status=ExecutionStatus.FAILED,
+                    bytes_freed=0,
+                    message="Permission denied.",
+                    error_code="permission_denied",
+                ),
+            )
+        )
+
+    monkeypatch.setattr(QMessageBox, "question", fake_confirm)
+
+    window = MainWindow(
+        default_strategy(),
+        scan_worker_factory=worker_factory,
+        cleanup_runner=cleanup_runner,
+    )
+    qtbot.addWidget(window)
+
+    start_scan = window.findChild(QPushButton, "startScanButton")
+    run_cleanup = window.findChild(QPushButton, "runCleanupButton")
+
+    assert start_scan is not None
+    assert run_cleanup is not None
+
+    qtbot.mouseClick(start_scan, Qt.MouseButton.LeftButton)
+    assert tuple(finding.id for finding in window.results_panel.selected_findings()) == (
+        "completed",
+        "failed",
+    )
+
+    qtbot.mouseClick(run_cleanup, Qt.MouseButton.LeftButton)
+
+    assert tuple(finding.id for finding in window.results_panel.selected_findings()) == ("failed",)
+    assert "总计 1" in window.results_panel.selection_summary_label.text()
+    assert "完成 1 项，失败 1 项" in window.statusBar().currentMessage()

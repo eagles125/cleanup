@@ -149,6 +149,24 @@ class ResultsPanel(QWidget):
             return
         self.set_findings(self._findings + tuple(findings))
 
+    def remove_findings_by_id(self, finding_ids: frozenset[str]) -> None:
+        """Remove findings that were confirmed cleaned from the review state."""
+
+        if not finding_ids:
+            return
+        self._findings = tuple(
+            finding for finding in self._findings if finding.id not in finding_ids
+        )
+        self._visible_findings = filter_findings(
+            self._findings,
+            self.search_line_edit.text(),
+        )
+        self.tree_model.remove_findings_by_id(finding_ids)
+        self.tree.expandAll()
+        self._refresh_summaries()
+        self._update_selection_summary()
+        self._show_default_details()
+
     def selected_findings(self) -> tuple[CleanupFinding, ...]:
         """Return selected cleanable findings for cleanup planning."""
 

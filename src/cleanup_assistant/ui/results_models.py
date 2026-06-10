@@ -175,6 +175,25 @@ class ResultsTreeModel(QAbstractItemModel):
         self._rebuild_visible()
         self.endResetModel()
 
+    def remove_findings_by_id(self, finding_ids: frozenset[str]) -> None:
+        """Remove findings from the review tree while preserving remaining selections."""
+
+        if not finding_ids:
+            return
+        remaining = tuple(
+            finding for finding in self._all_findings if finding.id not in finding_ids
+        )
+        if len(remaining) == len(self._all_findings):
+            return
+        self.beginResetModel()
+        self._all_findings = remaining
+        self._selected_ids.difference_update(finding_ids)
+        valid_ids = frozenset(finding.id for finding in remaining)
+        self._selected_ids.intersection_update(valid_ids)
+        self._rebuild_visible()
+        self.endResetModel()
+        self.selection_changed.emit()
+
     def selected_findings(self) -> tuple[CleanupFinding, ...]:
         """Return selected cleanable findings in original scan order."""
 

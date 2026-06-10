@@ -20,7 +20,7 @@ from PySide6.QtWidgets import (
 from cleanup_assistant.config.store import JsonStrategyStore
 from cleanup_assistant.core.executor import CleanupExecutionReport, CleanupExecutor
 from cleanup_assistant.core.logging_store import JsonLinesLogStore
-from cleanup_assistant.core.models import CleanupFinding, CleanupStrategy
+from cleanup_assistant.core.models import CleanupFinding, CleanupStrategy, ExecutionStatus
 from cleanup_assistant.core.paths import log_file_path
 from cleanup_assistant.core.planner import PlanValidationError
 from cleanup_assistant.plugins.loader import load_plugins
@@ -305,7 +305,7 @@ class MainWindow(QMainWindow):
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel,
             QMessageBox.StandardButton.Cancel,
         )
-        return response is QMessageBox.StandardButton.Yes
+        return response == QMessageBox.StandardButton.Yes
 
     def _report_preview_only_cleanup_blocked(self) -> None:
         message = "当前处于仅预览模式。请在“策略”页取消勾选“仅预览，不执行清理”后再执行清理。"
@@ -353,6 +353,7 @@ class MainWindow(QMainWindow):
             self.statusBar().showMessage("清理已提交。")
             self.log_panel.refresh()
             return
+        self._remove_completed_findings(report)
         completed = report.run_log.totals["status"].get("completed", 0)
         failed = report.run_log.totals["status"].get("failed", 0)
         cancelled = report.run_log.totals["status"].get("cancelled", 0)
@@ -363,6 +364,14 @@ class MainWindow(QMainWindow):
             f"释放 {bytes_freed} 字节。"
         )
         self.log_panel.refresh()
+
+    def _remove_completed_findings(self, report: CleanupExecutionReport) -> None:
+        completed_ids = frozenset(
+            result.finding_id
+            for result in report.results
+            if result.status is ExecutionStatus.COMPLETED
+        )
+        self.results_panel.remove_findings_by_id(completed_ids)
 
     def _handle_cleanup_error(self, message: str) -> None:
         self._cleanup_failed = True
