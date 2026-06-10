@@ -6,7 +6,14 @@ from collections import defaultdict
 from dataclasses import dataclass
 from typing import Any
 
-from PySide6.QtCore import QAbstractItemModel, QModelIndex, QPersistentModelIndex, Qt, Signal
+from PySide6.QtCore import (
+    QAbstractItemModel,
+    QAbstractTableModel,
+    QModelIndex,
+    QPersistentModelIndex,
+    Qt,
+    Signal,
+)
 
 from cleanup_assistant.core.models import CleanupFinding, FindingKind, SafetyLevel
 
@@ -386,6 +393,96 @@ class ResultsTreeModel(QAbstractItemModel):
                 [Qt.ItemDataRole.CheckStateRole],
             )
         self.selection_changed.emit()
+
+
+class SummaryTableModel(QAbstractTableModel):
+    """Table model for scan and selected category summaries."""
+
+    SCAN_HEADERS = ("分类", "文件个数", "目录个数", "只读项数", "总项数", "预计大小")
+    SELECTED_HEADERS = (
+        "分类",
+        "已选文件个数",
+        "已选目录个数",
+        "已选总项数",
+        "已选预计释放大小",
+    )
+
+    def __init__(self, *, mode: str, parent: Any = None) -> None:
+        super().__init__(parent)
+        if mode not in {"scan", "selected"}:
+            msg = "mode must be 'scan' or 'selected'"
+            raise ValueError(msg)
+        self.mode = mode
+        self._summaries: tuple[CategorySummary, ...] = ()
+
+    def set_summaries(self, summaries: tuple[CategorySummary, ...]) -> None:
+        self.beginResetModel()
+        self._summaries = summaries
+        self.endResetModel()
+
+    def rowCount(  # noqa: N802
+        self,
+        parent: QModelIndex | QPersistentModelIndex | None = None,
+    ) -> int:
+        if parent is not None and parent.isValid():
+            return 0
+        return len(self._summaries)
+
+    def columnCount(  # noqa: N802
+        self,
+        parent: QModelIndex | QPersistentModelIndex | None = None,
+    ) -> int:
+        if parent is not None and parent.isValid():
+            return 0
+        return len(self._headers)
+
+    def data(
+        self,
+        index: QModelIndex | QPersistentModelIndex,
+        role: int = Qt.ItemDataRole.DisplayRole,
+    ) -> object:
+        if not index.isValid() or role != Qt.ItemDataRole.DisplayRole:
+            return None
+        summary = self._summaries[index.row()]
+        values = (
+            self._scan_values(summary)
+            if self.mode == "scan"
+            else self._selected_values(summary)
+        )
+        return values[index.column()]
+
+    def headerData(  # noqa: N802
+        self,
+        section: int,
+        orientation: Qt.Orientation,
+        role: int = Qt.ItemDataRole.DisplayRole,
+    ) -> object:
+        if orientation == Qt.Orientation.Horizontal and role == Qt.ItemDataRole.DisplayRole:
+            return self._headers[section]
+        return None
+
+    @property
+    def _headers(self) -> tuple[str, ...]:
+        return self.SCAN_HEADERS if self.mode == "scan" else self.SELECTED_HEADERS
+
+    def _scan_values(self, summary: CategorySummary) -> tuple[str, ...]:
+        return (
+            summary.label,
+            str(summary.file_count),
+            str(summary.directory_count),
+            str(summary.read_only_count),
+            str(summary.total_count),
+            format_size(summary.total_size_bytes),
+        )
+
+    def _selected_values(self, summary: CategorySummary) -> tuple[str, ...]:
+        return (
+            summary.label,
+            str(summary.selected_file_count),
+            str(summary.selected_directory_count),
+            str(summary.selected_total_count),
+            format_size(summary.selected_size_bytes),
+        )
 
 
 def _empty_summary() -> CategorySummary:
