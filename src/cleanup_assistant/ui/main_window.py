@@ -204,6 +204,10 @@ class MainWindow(QMainWindow):
             return False
 
         strategy = self.strategy_panel.strategy()
+        if strategy.preview_only:
+            self._report_preview_only_cleanup_blocked()
+            return False
+
         if not self._confirm_cleanup(selected_findings):
             self.statusBar().showMessage("已取消清理。")
             return False
@@ -302,6 +306,11 @@ class MainWindow(QMainWindow):
             QMessageBox.StandardButton.Cancel,
         )
         return response is QMessageBox.StandardButton.Yes
+
+    def _report_preview_only_cleanup_blocked(self) -> None:
+        message = "当前处于仅预览模式。请在“策略”页取消勾选“仅预览，不执行清理”后再执行清理。"
+        self.statusBar().showMessage(message)
+        QMessageBox.information(self, "仅预览模式", message)
 
     def _default_cleanup_runner(
         self,
