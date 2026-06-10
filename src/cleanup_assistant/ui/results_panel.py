@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 from collections import Counter
+from collections.abc import Callable
 
-from PySide6.QtCore import QAbstractTableModel, QModelIndex, QPersistentModelIndex, Qt
+from PySide6.QtCore import QAbstractTableModel, QModelIndex, QPersistentModelIndex, Qt, Signal
 from PySide6.QtWidgets import (
     QGridLayout,
     QHBoxLayout,
@@ -23,11 +24,21 @@ from cleanup_assistant.core.models import CleanupFinding, FindingKind, SafetyLev
 class ResultsTableModel(QAbstractTableModel):
     """Small table model for visible scan findings."""
 
-    HEADERS = ("名称", "类别", "位置", "大小", "风险", "建议")
+    HEADERS = ("选择", "名称", "类别", "位置", "大小", "风险", "建议")
 
-    def __init__(self, parent: QWidget | None = None) -> None:
+    selection_changed = Signal()
+
+    def __init__(
+        self,
+        parent: QWidget | None = None,
+        *,
+        selected_ids: set[str] | None = None,
+        is_cleanable: Callable[[CleanupFinding], bool] | None = None,
+    ) -> None:
         super().__init__(parent)
         self._findings: list[CleanupFinding] = []
+        self._selected_ids = selected_ids if selected_ids is not None else set()
+        self._is_cleanable = is_cleanable or (lambda _finding: False)
 
     def set_findings(self, findings: tuple[CleanupFinding, ...]) -> None:
         self.beginResetModel()
@@ -69,10 +80,22 @@ class ResultsTableModel(QAbstractTableModel):
         index: QModelIndex | QPersistentModelIndex,
         role: int = Qt.ItemDataRole.DisplayRole,
     ) -> object:
-        if not index.isValid() or role != Qt.ItemDataRole.DisplayRole:
+        if not index.isValid():
             return None
         finding = self.finding_at(index.row())
         if finding is None:
+            return None
+        if index.column() == 0:
+            if role == Qt.ItemDataRole.CheckStateRole and self._is_cleanable(finding):
+                return (
+                    Qt.CheckState.Checked
+                    if finding.id in self._selected_ids
+                    else Qt.CheckState.Unchecked
+                )
+            if role == Qt.ItemDataRole.DisplayRole:
+                return ""
+            return None
+        if role != Qt.ItemDataRole.DisplayRole:
             return None
         values = (
             finding.display_name,
@@ -82,7 +105,49 @@ class ResultsTableModel(QAbstractTableModel):
             finding.safety.value,
             finding.recommendation,
         )
-        return values[index.column()]
+        return values[index.column() - 1]
+
+    def setData(  # noqa: N802
+        self,
+        index: QModelIndex | QPersistentModelIndex,
+        value: object,
+        role: int = Qt.ItemDataRole.EditRole,
+    ) -> bool:
+        if (
+            not index.isValid()
+            or index.column() != 0
+            or role != Qt.ItemDataRole.CheckStateRole
+        ):
+            return False
+        finding = self.finding_at(index.row())
+        if finding is None or not self._is_cleanable(finding):
+            return False
+
+        if value is Qt.CheckState.Checked:
+            self._selected_ids.add(finding.id)
+        else:
+            self._selected_ids.discard(finding.id)
+        self.dataChanged.emit(index, index, [Qt.ItemDataRole.CheckStateRole])
+        self.selection_changed.emit()
+        return True
+
+    def flags(self, index: QModelIndex | QPersistentModelIndex) -> Qt.ItemFlag:  # noqa: N802
+        flags = super().flags(index)
+        if not index.isValid() or index.column() != 0:
+            return flags
+        finding = self.finding_at(index.row())
+        if finding is not None and self._is_cleanable(finding):
+            return flags | Qt.ItemFlag.ItemIsUserCheckable
+        return flags
+
+    def refresh_selection(self) -> None:
+        if not self._findings:
+            return
+        self.dataChanged.emit(
+            self.index(0, 0),
+            self.index(len(self._findings) - 1, 0),
+            [Qt.ItemDataRole.CheckStateRole],
+        )
 
     def headerData(  # noqa: N802
         self,
@@ -115,7 +180,12 @@ class ResultsPanel(QWidget):
 
         self.table = QTableView()
         self.table.setObjectName("resultsTable")
-        self.table_model = ResultsTableModel(self)
+        self.table_model = ResultsTableModel(
+            self,
+            selected_ids=self._selected_ids,
+            is_cleanable=self._is_cleanable,
+        )
+        self.table_model.selection_changed.connect(self._update_selection_summary)
         self.table.setModel(self.table_model)
         self.table.selectionModel().currentRowChanged.connect(self._update_details_from_index)
 
@@ -126,6 +196,9 @@ class ResultsPanel(QWidget):
         self.clear_selection_button = QPushButton("清空选择")
         self.clear_selection_button.setObjectName("clearResultsSelectionButton")
         self.clear_selection_button.clicked.connect(self._clear_selection)
+
+        self.selection_summary_label = QLabel("已选 0 项")
+        self.selection_summary_label.setObjectName("selectionSummaryLabel")
 
         self.progress_bar = QProgressBar()
         self.progress_bar.setObjectName("scanProgressBar")
@@ -145,13 +218,15 @@ class ResultsPanel(QWidget):
         """Replace the current findings and refresh review state."""
 
         self._findings = list(findings)
-        self._selected_ids = {
+        self._selected_ids.clear()
+        self._selected_ids.update(
             finding.id
             for finding in findings
             if finding.selected_by_default and self._is_cleanable(finding)
-        }
+        )
         self._rebuild_summary_labels()
         self._apply_filter()
+        self._update_selection_summary()
         if self._visible_findings:
             self._show_details(self._visible_findings[0])
 
@@ -177,6 +252,7 @@ class ResultsPanel(QWidget):
         )
         self._visible_findings.extend(visible_batch)
         self.table_model.append_findings(visible_batch)
+        self._update_selection_summary()
         if not had_visible_findings and visible_batch:
             self._show_details(visible_batch[0])
 
@@ -195,6 +271,7 @@ class ResultsPanel(QWidget):
         toolbar.addWidget(self.search_line_edit)
         toolbar.addWidget(self.select_all_button)
         toolbar.addWidget(self.clear_selection_button)
+        toolbar.addWidget(self.selection_summary_label)
         toolbar.addWidget(self.progress_bar)
         toolbar.addWidget(self.cancel_scan_button)
         root.addLayout(toolbar)
@@ -264,12 +341,20 @@ class ResultsPanel(QWidget):
         )
 
     def _select_all_cleanable(self) -> None:
-        self._selected_ids = {
+        self._selected_ids.clear()
+        self._selected_ids.update(
             finding.id for finding in self._findings if self._is_cleanable(finding)
-        }
+        )
+        self.table_model.refresh_selection()
+        self._update_selection_summary()
 
     def _clear_selection(self) -> None:
         self._selected_ids.clear()
+        self.table_model.refresh_selection()
+        self._update_selection_summary()
+
+    def _update_selection_summary(self) -> None:
+        self.selection_summary_label.setText(f"已选 {len(self.selected_findings())} 项")
 
     def _matches(self, finding: CleanupFinding, term: str) -> bool:
         haystack = " ".join(

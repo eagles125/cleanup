@@ -163,18 +163,76 @@ def test_results_panel_selects_and_clears_cleanable_findings(qtbot: QtBot) -> No
     panel = build_panel(qtbot)
     select_all = panel.findChild(QPushButton, "selectAllResultsButton")
     clear_selection = panel.findChild(QPushButton, "clearResultsSelectionButton")
+    selection_summary = panel.findChild(QLabel, "selectionSummaryLabel")
 
     assert select_all is not None
     assert clear_selection is not None
+    assert selection_summary is not None
     assert selected_finding_ids(panel) == ("safe-temp", "recycle-bin-item")
+    assert selection_summary.text() == "已选 2 项"
 
     qtbot.mouseClick(select_all, Qt.MouseButton.LeftButton)
 
     assert selected_finding_ids(panel) == ("safe-temp", "review-cache", "recycle-bin-item")
+    assert selection_summary.text() == "已选 3 项"
 
     qtbot.mouseClick(clear_selection, Qt.MouseButton.LeftButton)
 
     assert selected_finding_ids(panel) == ()
+    assert selection_summary.text() == "已选 0 项"
+
+
+def test_results_panel_shows_and_updates_row_check_states(qtbot: QtBot) -> None:
+    panel = build_panel(qtbot)
+    table = panel.findChild(QTableView, "resultsTable")
+    select_all = panel.findChild(QPushButton, "selectAllResultsButton")
+    clear_selection = panel.findChild(QPushButton, "clearResultsSelectionButton")
+
+    assert table is not None
+    assert select_all is not None
+    assert clear_selection is not None
+    model = table.model()
+    assert model is not None
+
+    safe_index = model.index(0, 0)
+    review_index = model.index(1, 0)
+    registry_index = model.index(3, 0)
+
+    assert model.headerData(0, Qt.Orientation.Horizontal, Qt.ItemDataRole.DisplayRole) == "选择"
+    assert model.data(safe_index, Qt.ItemDataRole.CheckStateRole) == Qt.CheckState.Checked
+    assert model.data(review_index, Qt.ItemDataRole.CheckStateRole) == Qt.CheckState.Unchecked
+    assert model.data(registry_index, Qt.ItemDataRole.CheckStateRole) is None
+
+    qtbot.mouseClick(select_all, Qt.MouseButton.LeftButton)
+
+    assert model.data(review_index, Qt.ItemDataRole.CheckStateRole) == Qt.CheckState.Checked
+
+    qtbot.mouseClick(clear_selection, Qt.MouseButton.LeftButton)
+
+    assert model.data(safe_index, Qt.ItemDataRole.CheckStateRole) == Qt.CheckState.Unchecked
+    assert model.data(review_index, Qt.ItemDataRole.CheckStateRole) == Qt.CheckState.Unchecked
+
+
+def test_results_panel_allows_individual_row_selection(qtbot: QtBot) -> None:
+    panel = build_panel(qtbot)
+    table = panel.findChild(QTableView, "resultsTable")
+    selection_summary = panel.findChild(QLabel, "selectionSummaryLabel")
+
+    assert table is not None
+    assert selection_summary is not None
+    model = table.model()
+    assert model is not None
+
+    review_index = model.index(1, 0)
+    registry_index = model.index(3, 0)
+
+    assert model.setData(review_index, Qt.CheckState.Checked, Qt.ItemDataRole.CheckStateRole)
+    assert "review-cache" in selected_finding_ids(panel)
+    assert selection_summary.text() == "已选 3 项"
+
+    assert not model.setData(registry_index, Qt.CheckState.Checked, Qt.ItemDataRole.CheckStateRole)
+    assert "registry-key" not in selected_finding_ids(panel)
+    assert selection_summary.text() == "已选 3 项"
 
 
 def test_results_panel_prevents_read_only_finding_selection(qtbot: QtBot) -> None:
