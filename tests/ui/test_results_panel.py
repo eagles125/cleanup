@@ -229,6 +229,57 @@ def test_results_panel_allows_individual_tree_selection(qtbot: QtBot) -> None:
     assert "registry-key" not in selected_finding_ids(panel)
 
 
+def test_results_panel_toggles_selection_when_tree_rows_are_clicked(qtbot: QtBot) -> None:
+    panel = build_panel(qtbot)
+    tree = panel.findChild(QTreeView, "resultsTree")
+    selection_summary = panel.findChild(QLabel, "selectionSummaryLabel")
+
+    assert tree is not None
+    assert selection_summary is not None
+    model = tree.model()
+    assert model is not None
+
+    browser_category = model.index(1, 0)
+    browser_child = model.index(0, 0, browser_category)
+    registry_category = model.index(3, 0)
+    registry_child = model.index(0, 0, registry_category)
+
+    tree.expandAll()
+
+    qtbot.mouseClick(
+        tree.viewport(),
+        Qt.MouseButton.LeftButton,
+        pos=tree.visualRect(browser_child).center(),
+    )
+
+    assert "review-cache" in selected_finding_ids(panel)
+    assert selection_summary.text() == "匹配 4 / 总计 4，已选 3 项，预计释放 768 B"
+
+    qtbot.mouseClick(
+        tree.viewport(),
+        Qt.MouseButton.LeftButton,
+        pos=tree.visualRect(browser_child).center(),
+    )
+
+    assert "review-cache" not in selected_finding_ids(panel)
+
+    qtbot.mouseClick(
+        tree.viewport(),
+        Qt.MouseButton.LeftButton,
+        pos=tree.visualRect(browser_category).center(),
+    )
+
+    assert "review-cache" in selected_finding_ids(panel)
+
+    qtbot.mouseClick(
+        tree.viewport(),
+        Qt.MouseButton.LeftButton,
+        pos=tree.visualRect(registry_child).center(),
+    )
+
+    assert "registry-key" not in selected_finding_ids(panel)
+
+
 def test_results_panel_prevents_read_only_finding_selection(qtbot: QtBot) -> None:
     panel = build_panel(qtbot)
     select_all = panel.findChild(QPushButton, "selectAllResultsButton")

@@ -234,3 +234,40 @@ Run packaged exe and verify process title `Windows 清理助手`.
 - [ ] **Step 5: Commit packaging/verification adjustments if any**
 
 Commit only if code or docs changed after Task 5.
+
+### Task 7: 树节点直接点击选择修复
+
+**Files:**
+- Modify: `src/cleanup_assistant/ui/results_panel.py`
+- Modify: `tests/ui/test_results_panel.py`
+
+- [ ] **Step 1: Write failing UI test**
+
+覆盖：
+- 用户直接点击可清理子项所在行时，可以选中或取消该子项。
+- 用户直接点击可清理分类行时，可以批量选中或取消该分类。
+- 用户直接点击只读注册表项时，不会进入已选清理项。
+
+- [ ] **Step 2: Run test and verify RED**
+
+Run: `uv run pytest tests/ui/test_results_panel.py::test_results_panel_toggles_selection_when_tree_rows_are_clicked -q`
+Expected: FAIL because the current tree only toggles when the native checkbox indicator is hit.
+
+- [ ] **Step 3: Implement row-click toggling**
+
+Add a small `QTreeView` subclass or event handler in `results_panel.py` that toggles CheckStateRole
+when the clicked index supports checking. Native checkbox clicks must not double-toggle.
+
+- [ ] **Step 4: Run UI regression**
+
+Run: `uv run pytest tests/ui/test_results_panel.py tests/ui/test_results_tree_model.py -q`
+Expected: PASS.
+
+- [ ] **Step 5: Run full validation, package, launch, and commit**
+
+Run:
+- `uv run pytest -q`
+- `uv run ruff check src tests`
+- `.\scripts\package.ps1 -Clean`
+
+Expected: all pass; packaged app launches with title `Windows 清理助手`.

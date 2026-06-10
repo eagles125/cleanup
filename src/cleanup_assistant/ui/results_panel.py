@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import QModelIndex
+from PySide6.QtCore import QModelIndex, Qt
+from PySide6.QtGui import QMouseEvent
 from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
@@ -25,6 +26,31 @@ from cleanup_assistant.ui.results_models import (
     filter_findings,
     format_size,
 )
+
+
+class CheckableResultsTreeView(QTreeView):
+    """Tree view that lets users toggle selectable rows by clicking the row."""
+
+    def mousePressEvent(self, event: QMouseEvent) -> None:  # noqa: N802
+        super().mousePressEvent(event)
+        if event.button() != Qt.MouseButton.LeftButton:
+            return
+        position = event.position().toPoint()
+        index = self.indexAt(position)
+        model = self.model()
+        if not index.isValid() or model is None:
+            return
+        if position.x() <= self.visualRect(index).left() + 32:
+            return
+        current_state = model.data(index, Qt.ItemDataRole.CheckStateRole)
+        if current_state is None:
+            return
+        next_state = (
+            Qt.CheckState.Unchecked
+            if current_state == Qt.CheckState.Checked
+            else Qt.CheckState.Checked
+        )
+        model.setData(index, next_state, Qt.ItemDataRole.CheckStateRole)
 
 
 class ResultsPanel(QWidget):
@@ -57,7 +83,7 @@ class ResultsPanel(QWidget):
         self.cancel_scan_button = QPushButton("取消扫描")
         self.cancel_scan_button.setObjectName("cancelScanButton")
 
-        self.tree = QTreeView()
+        self.tree = CheckableResultsTreeView()
         self.tree.setObjectName("resultsTree")
         self.tree_model = ResultsTreeModel(self)
         self.table_model = self.tree_model
