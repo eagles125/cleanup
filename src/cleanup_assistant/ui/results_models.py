@@ -110,5 +110,33 @@ def build_category_summaries(
     return tuple(summaries[category_id] for category_id in category_order)
 
 
+def filter_findings(
+    findings: tuple[CleanupFinding, ...],
+    query: str,
+) -> tuple[CleanupFinding, ...]:
+    """Filter findings by multi-keyword AND matching across user-facing fields."""
+
+    terms = tuple(term.casefold() for term in query.split() if term.strip())
+    if not terms:
+        return findings
+    return tuple(finding for finding in findings if _matches_terms(finding, terms))
+
+
 def _empty_summary() -> CategorySummary:
     return CategorySummary(category_id="", label="")
+
+
+def _matches_terms(finding: CleanupFinding, terms: tuple[str, ...]) -> bool:
+    haystack = " ".join(
+        (
+            finding.id,
+            finding.display_name,
+            finding.location,
+            finding.category_id,
+            category_label(finding.category_id),
+            finding.safety.value,
+            finding.recommendation,
+            " ".join(finding.evidence),
+        )
+    ).casefold()
+    return all(term in haystack for term in terms)

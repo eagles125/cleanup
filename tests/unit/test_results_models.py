@@ -6,6 +6,7 @@ from cleanup_assistant.core.models import CleanupFinding, FindingKind, SafetyLev
 from cleanup_assistant.ui.results_models import (
     build_category_summaries,
     category_label,
+    filter_findings,
     format_size,
     is_cleanable_finding,
 )
@@ -102,3 +103,40 @@ def test_is_cleanable_finding_rejects_read_only_registry_items() -> None:
         )
         is False
     )
+
+
+def test_filter_findings_uses_multi_keyword_and_matching() -> None:
+    findings = (
+        finding(
+            "chrome-cache",
+            category_id="browser_cache",
+            safety=SafetyLevel.REVIEW,
+        ),
+        finding(
+            "user-temp",
+            category_id="user_temp",
+            safety=SafetyLevel.SAFE,
+        ),
+        finding(
+            "registry",
+            category_id="registry",
+            kind=FindingKind.REGISTRY_KEY,
+            safety=SafetyLevel.READ_ONLY,
+        ),
+    )
+
+    assert tuple(item.id for item in filter_findings(findings, "")) == (
+        "chrome-cache",
+        "user-temp",
+        "registry",
+    )
+    assert tuple(item.id for item in filter_findings(findings, "browser review")) == (
+        "chrome-cache",
+    )
+    assert tuple(item.id for item in filter_findings(findings, "用户 临时")) == ("user-temp",)
+    assert tuple(item.id for item in filter_findings(findings, "unit fixture")) == (
+        "chrome-cache",
+        "user-temp",
+        "registry",
+    )
+    assert tuple(item.id for item in filter_findings(findings, "missing")) == ()
