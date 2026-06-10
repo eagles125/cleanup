@@ -4,6 +4,9 @@ from __future__ import annotations
 
 from collections import defaultdict
 from dataclasses import dataclass
+from typing import Any
+
+from PySide6.QtCore import QAbstractItemModel, QModelIndex, QPersistentModelIndex, Qt, Signal
 
 from cleanup_assistant.core.models import CleanupFinding, FindingKind, SafetyLevel
 
@@ -37,6 +40,14 @@ class CategorySummary:
     selected_directory_count: int = 0
     selected_total_count: int = 0
     selected_size_bytes: int = 0
+
+
+@dataclass(slots=True)
+class _TreeCategory:
+    category_id: str
+    label: str
+    findings: tuple[CleanupFinding, ...]
+    summary: CategorySummary
 
 
 def category_label(category_id: str) -> str:
@@ -120,6 +131,261 @@ def filter_findings(
     if not terms:
         return findings
     return tuple(finding for finding in findings if _matches_terms(finding, terms))
+
+
+class ResultsTreeModel(QAbstractItemModel):
+    """Two-level category/finding tree for scan review."""
+
+    selection_changed = Signal()
+
+    def __init__(self, parent: Any = None) -> None:
+        super().__init__(parent)
+        self._all_findings: tuple[CleanupFinding, ...] = ()
+        self._visible_findings: tuple[CleanupFinding, ...] = ()
+        self._categories: tuple[_TreeCategory, ...] = ()
+        self._selected_ids: set[str] = set()
+        self._filter_text = ""
+
+    def set_findings(self, findings: tuple[CleanupFinding, ...]) -> None:
+        """Replace all findings and rebuild the visible category tree."""
+
+        self.beginResetModel()
+        self._all_findings = findings
+        self._selected_ids = {
+            finding.id
+            for finding in findings
+            if finding.selected_by_default and is_cleanable_finding(finding)
+        }
+        self._rebuild_visible()
+        self.endResetModel()
+        self.selection_changed.emit()
+
+    def set_filter_text(self, query: str) -> None:
+        """Apply a multi-keyword filter while preserving category parents."""
+
+        self.beginResetModel()
+        self._filter_text = query
+        self._rebuild_visible()
+        self.endResetModel()
+
+    def selected_findings(self) -> tuple[CleanupFinding, ...]:
+        """Return selected cleanable findings in original scan order."""
+
+        return tuple(
+            finding
+            for finding in self._all_findings
+            if finding.id in self._selected_ids and is_cleanable_finding(finding)
+        )
+
+    def select_all_cleanable(self) -> None:
+        """Select every cleanable finding."""
+
+        self._selected_ids = {
+            finding.id for finding in self._all_findings if is_cleanable_finding(finding)
+        }
+        self._emit_selection_changed()
+
+    def clear_selection(self) -> None:
+        """Clear all selected findings."""
+
+        self._selected_ids.clear()
+        self._emit_selection_changed()
+
+    def finding_for_index(
+        self,
+        index: QModelIndex | QPersistentModelIndex,
+    ) -> CleanupFinding | None:
+        node = index.internalPointer() if index.isValid() else None
+        return node if isinstance(node, CleanupFinding) else None
+
+    def summary_for_index(
+        self,
+        index: QModelIndex | QPersistentModelIndex,
+    ) -> CategorySummary | None:
+        node = index.internalPointer() if index.isValid() else None
+        return node.summary if isinstance(node, _TreeCategory) else None
+
+    def index(  # noqa: N802
+        self,
+        row: int,
+        column: int,
+        parent: QModelIndex | QPersistentModelIndex | None = None,
+    ) -> QModelIndex:
+        parent_index = parent or QModelIndex()
+        if not self.hasIndex(row, column, parent_index):
+            return QModelIndex()
+        if parent_index.isValid():
+            parent_node = parent_index.internalPointer()
+            if isinstance(parent_node, _TreeCategory):
+                return self.createIndex(row, column, parent_node.findings[row])
+            return QModelIndex()
+        return self.createIndex(row, column, self._categories[row])
+
+    def parent(self, index: QModelIndex | QPersistentModelIndex) -> QModelIndex:  # noqa: N802
+        if not index.isValid():
+            return QModelIndex()
+        node = index.internalPointer()
+        if not isinstance(node, CleanupFinding):
+            return QModelIndex()
+        for row, category in enumerate(self._categories):
+            if node in category.findings:
+                return self.createIndex(row, 0, category)
+        return QModelIndex()
+
+    def rowCount(  # noqa: N802
+        self,
+        parent: QModelIndex | QPersistentModelIndex | None = None,
+    ) -> int:
+        if parent is None or not parent.isValid():
+            return len(self._categories)
+        node = parent.internalPointer()
+        if isinstance(node, _TreeCategory):
+            return len(node.findings)
+        return 0
+
+    def columnCount(  # noqa: N802
+        self,
+        parent: QModelIndex | QPersistentModelIndex | None = None,
+    ) -> int:
+        return 1
+
+    def data(
+        self,
+        index: QModelIndex | QPersistentModelIndex,
+        role: int = Qt.ItemDataRole.DisplayRole,
+    ) -> object:
+        if not index.isValid():
+            return None
+        node = index.internalPointer()
+        if isinstance(node, _TreeCategory):
+            return self._category_data(node, role)
+        if isinstance(node, CleanupFinding):
+            return self._finding_data(node, role)
+        return None
+
+    def setData(  # noqa: N802
+        self,
+        index: QModelIndex | QPersistentModelIndex,
+        value: object,
+        role: int = Qt.ItemDataRole.EditRole,
+    ) -> bool:
+        if not index.isValid() or role != Qt.ItemDataRole.CheckStateRole:
+            return False
+        node = index.internalPointer()
+        checked = value == Qt.CheckState.Checked
+        if isinstance(node, _TreeCategory):
+            return self._set_category_checked(node, checked)
+        if isinstance(node, CleanupFinding):
+            return self._set_finding_checked(node, checked)
+        return False
+
+    def flags(self, index: QModelIndex | QPersistentModelIndex) -> Qt.ItemFlag:  # noqa: N802
+        flags = super().flags(index)
+        if not index.isValid():
+            return flags
+        node = index.internalPointer()
+        if isinstance(node, _TreeCategory) and any(
+            is_cleanable_finding(finding) for finding in node.findings
+        ):
+            return flags | Qt.ItemFlag.ItemIsUserCheckable
+        if isinstance(node, CleanupFinding) and is_cleanable_finding(node):
+            return flags | Qt.ItemFlag.ItemIsUserCheckable
+        return flags
+
+    def _category_data(self, category: _TreeCategory, role: int) -> object:
+        if role == Qt.ItemDataRole.DisplayRole:
+            return (
+                f"{category.label}  {category.summary.total_count} 项  "
+                f"{format_size(category.summary.total_size_bytes)}"
+            )
+        if role == Qt.ItemDataRole.CheckStateRole:
+            return self._category_check_state(category)
+        return None
+
+    def _finding_data(self, finding: CleanupFinding, role: int) -> object:
+        if role == Qt.ItemDataRole.DisplayRole:
+            return (
+                f"{finding.display_name} | {finding.safety.value} | "
+                f"{format_size(finding.estimated_size_bytes or 0)} | {finding.location}"
+            )
+        if role == Qt.ItemDataRole.CheckStateRole and is_cleanable_finding(finding):
+            return (
+                Qt.CheckState.Checked
+                if finding.id in self._selected_ids
+                else Qt.CheckState.Unchecked
+            )
+        return None
+
+    def _set_category_checked(self, category: _TreeCategory, checked: bool) -> bool:
+        cleanable_ids = {
+            finding.id for finding in category.findings if is_cleanable_finding(finding)
+        }
+        if not cleanable_ids:
+            return False
+        if checked:
+            self._selected_ids.update(cleanable_ids)
+        else:
+            self._selected_ids.difference_update(cleanable_ids)
+        self._emit_selection_changed()
+        return True
+
+    def _set_finding_checked(self, finding: CleanupFinding, checked: bool) -> bool:
+        if not is_cleanable_finding(finding):
+            return False
+        if checked:
+            self._selected_ids.add(finding.id)
+        else:
+            self._selected_ids.discard(finding.id)
+        self._emit_selection_changed()
+        return True
+
+    def _rebuild_visible(self) -> None:
+        self._visible_findings = filter_findings(self._all_findings, self._filter_text)
+        summaries = {
+            summary.category_id: summary
+            for summary in build_category_summaries(
+                self._visible_findings,
+                selected_ids=frozenset(self._selected_ids),
+            )
+        }
+        grouped: dict[str, list[CleanupFinding]] = {}
+        category_order: list[str] = []
+        for finding in self._visible_findings:
+            if finding.category_id not in grouped:
+                grouped[finding.category_id] = []
+                category_order.append(finding.category_id)
+            grouped[finding.category_id].append(finding)
+        self._categories = tuple(
+            _TreeCategory(
+                category_id=category_id,
+                label=category_label(category_id),
+                findings=tuple(grouped[category_id]),
+                summary=summaries[category_id],
+            )
+            for category_id in category_order
+        )
+
+    def _category_check_state(self, category: _TreeCategory) -> Qt.CheckState | None:
+        cleanable = tuple(
+            finding for finding in category.findings if is_cleanable_finding(finding)
+        )
+        if not cleanable:
+            return None
+        selected_count = sum(1 for finding in cleanable if finding.id in self._selected_ids)
+        if selected_count == 0:
+            return Qt.CheckState.Unchecked
+        if selected_count == len(cleanable):
+            return Qt.CheckState.Checked
+        return Qt.CheckState.PartiallyChecked
+
+    def _emit_selection_changed(self) -> None:
+        if self.rowCount() > 0:
+            self.dataChanged.emit(
+                self.index(0, 0),
+                self.index(self.rowCount() - 1, 0),
+                [Qt.ItemDataRole.CheckStateRole],
+            )
+        self.selection_changed.emit()
 
 
 def _empty_summary() -> CategorySummary:
