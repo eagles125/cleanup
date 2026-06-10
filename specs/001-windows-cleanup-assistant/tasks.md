@@ -143,16 +143,16 @@
 
 ### 用户故事 4 测试
 
-- [ ] T062 [P] [US4] 在 tests/unit/test_logging_store.py 中编写运行日志存储测试
-- [ ] T063 [P] [US4] 在 tests/ui/test_log_panel.py 中编写日志面板 UI 冒烟测试
-- [ ] T064 [US4] 运行 US4 测试并确认实现前失败：uv run pytest tests/unit/test_logging_store.py tests/ui/test_log_panel.py -v
+- [X] T062 [P] [US4] 在 tests/unit/test_logging_store.py 中编写运行日志存储测试
+- [X] T063 [P] [US4] 在 tests/ui/test_log_panel.py 中编写日志面板 UI 冒烟测试
+- [X] T064 [US4] 运行 US4 测试并确认实现前失败：uv run pytest tests/unit/test_logging_store.py tests/ui/test_log_panel.py -v
 
 ### 用户故事 4 实现
 
-- [ ] T065 [US4] 在 src/cleanup_assistant/core/logging_store.py 中扩展日志查询和摘要辅助
-- [ ] T066 [US4] 在 src/cleanup_assistant/ui/log_panel.py 中实现日志历史面板
-- [ ] T067 [US4] 在 src/cleanup_assistant/ui/main_window.py 中把日志面板集成到主窗口导航
-- [ ] T068 [US4] 运行 US4 验证：uv run pytest tests/unit/test_logging_store.py tests/ui/test_log_panel.py -v
+- [X] T065 [US4] 在 src/cleanup_assistant/core/logging_store.py 中扩展日志查询和摘要辅助
+- [X] T066 [US4] 在 src/cleanup_assistant/ui/log_panel.py 中实现日志历史面板
+- [X] T067 [US4] 在 src/cleanup_assistant/ui/main_window.py 中把日志面板集成到主窗口导航
+- [X] T068 [US4] 运行 US4 验证：uv run pytest tests/unit/test_logging_store.py tests/ui/test_log_panel.py -v
 
 **检查点**：日志和结果可见，并能解释部分失败。
 

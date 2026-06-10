@@ -24,6 +24,7 @@ from cleanup_assistant.core.models import CleanupFinding, CleanupStrategy
 from cleanup_assistant.core.paths import log_file_path
 from cleanup_assistant.core.planner import PlanValidationError
 from cleanup_assistant.plugins.loader import load_plugins
+from cleanup_assistant.ui.log_panel import LogPanel
 from cleanup_assistant.ui.results_panel import ResultsPanel
 from cleanup_assistant.ui.strategy_panel import StrategyPanel
 from cleanup_assistant.ui.workers import CleanupWorker, ScanWorker
@@ -116,6 +117,7 @@ class MainWindow(QMainWindow):
         cleanup_worker_factory: (
             Callable[[tuple[CleanupFinding, ...], CleanupStrategy], CleanupWorkerLike] | None
         ) = None,
+        log_store: JsonLinesLogStore | None = None,
         initial_status: str | None = None,
         parent: QMainWindow | None = None,
     ) -> None:
@@ -126,6 +128,7 @@ class MainWindow(QMainWindow):
         self._cleanup_runner = cleanup_runner or self._default_cleanup_runner
         self._use_custom_cleanup_runner = cleanup_runner is not None
         self._cleanup_worker_factory = cleanup_worker_factory or self._default_cleanup_worker
+        self._log_store = log_store or JsonLinesLogStore(log_file_path())
         self._scan_worker: ScanWorkerLike | None = None
         self._scan_thread: ScanThread | None = None
         self._cleanup_worker: CleanupWorkerLike | None = None
@@ -148,6 +151,8 @@ class MainWindow(QMainWindow):
         self.run_cleanup_button.clicked.connect(self.run_cleanup)
         self.results_panel.cancel_scan_button.clicked.connect(self.cancel_scan)
         self.tabs.addTab(self._build_scan_page(), "结果")
+        self.log_panel = LogPanel(store=self._log_store)
+        self.tabs.addTab(self.log_panel, "日志")
         self.setCentralWidget(self.tabs)
         if initial_status:
             self.statusBar().showMessage(initial_status)
@@ -310,7 +315,7 @@ class MainWindow(QMainWindow):
             findings=findings,
             strategy=strategy,
             executor=CleanupExecutor(clock=lambda: datetime.now(UTC)),
-            log_store=JsonLinesLogStore(log_file_path()),
+            log_store=self._log_store,
             clock=lambda: datetime.now(UTC),
         )
 
@@ -333,6 +338,7 @@ class MainWindow(QMainWindow):
         self._cleanup_report = report
         if report is None:
             self.statusBar().showMessage("清理已提交。")
+            self.log_panel.refresh()
             return
         completed = report.run_log.totals["status"].get("completed", 0)
         failed = report.run_log.totals["status"].get("failed", 0)
@@ -343,6 +349,7 @@ class MainWindow(QMainWindow):
             f"完成 {completed} 项，失败 {failed} 项，取消 {cancelled} 项，"
             f"释放 {bytes_freed} 字节。"
         )
+        self.log_panel.refresh()
 
     def _handle_cleanup_error(self, message: str) -> None:
         self._cleanup_failed = True
