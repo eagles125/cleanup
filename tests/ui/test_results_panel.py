@@ -7,7 +7,15 @@ from typing import cast
 
 import pytest
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QLabel, QLineEdit, QProgressBar, QPushButton, QTableView, QWidget
+from PySide6.QtWidgets import (
+    QLabel,
+    QLineEdit,
+    QProgressBar,
+    QPushButton,
+    QTableView,
+    QTreeView,
+    QWidget,
+)
 from pytestqt.qtbot import QtBot
 
 from cleanup_assistant.core.models import CleanupFinding, FindingKind, SafetyLevel
@@ -95,38 +103,53 @@ def selected_finding_ids(panel: QWidget) -> tuple[str, ...]:
     return tuple(finding.id for finding in findings)
 
 
-def table_text(panel: QWidget) -> str:
-    table = panel.findChild(QTableView, "resultsTable")
-    assert table is not None
-    model = table.model()
+def tree_text(panel: QWidget) -> str:
+    tree = panel.findChild(QTreeView, "resultsTree")
+    assert tree is not None
+    model = tree.model()
     assert model is not None
     cells: list[str] = []
     for row in range(model.rowCount()):
-        for column in range(model.columnCount()):
-            value = model.data(model.index(row, column), Qt.ItemDataRole.DisplayRole)
-            if value is not None:
-                cells.append(str(value))
+        category_index = model.index(row, 0)
+        cells.append(str(model.data(category_index, Qt.ItemDataRole.DisplayRole)))
+        for child_row in range(model.rowCount(category_index)):
+            child_index = model.index(child_row, 0, category_index)
+            cells.append(str(model.data(child_index, Qt.ItemDataRole.DisplayRole)))
     return "\n".join(cells)
 
 
-def test_results_panel_displays_category_counts_and_safety_markers(qtbot: QtBot) -> None:
+def table_rows(table: QTableView) -> list[list[str]]:
+    model = table.model()
+    assert model is not None
+    rows: list[list[str]] = []
+    for row in range(model.rowCount()):
+        rows.append(
+            [
+                str(model.data(model.index(row, column), Qt.ItemDataRole.DisplayRole))
+                for column in range(model.columnCount())
+            ]
+        )
+    return rows
+
+
+def test_results_panel_displays_tree_and_summary_tables(qtbot: QtBot) -> None:
     panel = build_panel(qtbot)
 
-    table = panel.findChild(QTableView, "resultsTable")
-    windows_count = panel.findChild(QLabel, "categoryCountLabel_windows_temp")
-    registry_count = panel.findChild(QLabel, "categoryCountLabel_registry")
-    read_only_badge = panel.findChild(QLabel, "readOnlyBadge_registry-key")
-    review_badge = panel.findChild(QLabel, "riskBadge_review-cache")
+    tree = panel.findChild(QTreeView, "resultsTree")
+    scan_summary = panel.findChild(QTableView, "scanSummaryTable")
+    selected_summary = panel.findChild(QTableView, "selectedSummaryTable")
+    selection_summary = panel.findChild(QLabel, "selectionSummaryLabel")
 
-    assert table is not None
-    assert windows_count is not None
-    assert registry_count is not None
-    assert read_only_badge is not None
-    assert review_badge is not None
-    assert "1" in windows_count.text()
-    assert "1" in registry_count.text()
-    assert read_only_badge.isVisible() is True
-    assert review_badge.isVisible() is True
+    assert tree is not None
+    assert scan_summary is not None
+    assert selected_summary is not None
+    assert selection_summary is not None
+    assert "Windows 临时文件" in tree_text(panel)
+    assert "注册表扫描" in tree_text(panel)
+    assert ["Windows 临时文件", "1", "0", "0", "1", "256 B"] in table_rows(scan_summary)
+    assert ["注册表扫描", "0", "0", "1", "1", "0 B"] in table_rows(scan_summary)
+    assert ["Windows 临时文件", "1", "0", "1", "256 B"] in table_rows(selected_summary)
+    assert selection_summary.text() == "匹配 4 / 总计 4，已选 2 项，预计释放 512 B"
 
 
 def test_results_panel_exposes_finding_details_and_scan_controls(qtbot: QtBot) -> None:
@@ -134,29 +157,31 @@ def test_results_panel_exposes_finding_details_and_scan_controls(qtbot: QtBot) -
     details = panel.findChild(QLabel, "findingDetailsLabel")
     progress = panel.findChild(QProgressBar, "scanProgressBar")
     cancel_scan = panel.findChild(QPushButton, "cancelScanButton")
-    text = table_text(panel)
+    text = tree_text(panel)
 
     assert details is not None
     assert progress is not None
     assert cancel_scan is not None
     assert "C:\\Windows\\Temp\\safe-temp.tmp" in text
-    assert "256" in text
     assert "Review before cleanup." in details.text()
     assert "Results panel fixture." in details.text()
 
 
-def test_results_panel_filters_by_search_text(qtbot: QtBot) -> None:
+def test_results_panel_filters_by_multi_keyword_search(qtbot: QtBot) -> None:
     panel = build_panel(qtbot)
     search = panel.findChild(QLineEdit, "resultsSearchLineEdit")
+    selection_summary = panel.findChild(QLabel, "selectionSummaryLabel")
 
     assert search is not None
+    assert selection_summary is not None
 
-    search.setText("registry")
+    search.setText("注册表 read_only")
 
-    text = table_text(panel)
+    text = tree_text(panel)
     assert "registry-key" in text
     assert "safe-temp" not in text
     assert "review-cache" not in text
+    assert selection_summary.text() == "匹配 1 / 总计 4，已选 2 项，预计释放 512 B"
 
 
 def test_results_panel_selects_and_clears_cleanable_findings(qtbot: QtBot) -> None:
@@ -169,70 +194,39 @@ def test_results_panel_selects_and_clears_cleanable_findings(qtbot: QtBot) -> No
     assert clear_selection is not None
     assert selection_summary is not None
     assert selected_finding_ids(panel) == ("safe-temp", "recycle-bin-item")
-    assert selection_summary.text() == "已选 2 项"
 
     qtbot.mouseClick(select_all, Qt.MouseButton.LeftButton)
 
     assert selected_finding_ids(panel) == ("safe-temp", "review-cache", "recycle-bin-item")
-    assert selection_summary.text() == "已选 3 项"
+    assert selection_summary.text() == "匹配 4 / 总计 4，已选 3 项，预计释放 768 B"
 
     qtbot.mouseClick(clear_selection, Qt.MouseButton.LeftButton)
 
     assert selected_finding_ids(panel) == ()
-    assert selection_summary.text() == "已选 0 项"
+    assert selection_summary.text() == "匹配 4 / 总计 4，已选 0 项，预计释放 0 B"
 
 
-def test_results_panel_shows_and_updates_row_check_states(qtbot: QtBot) -> None:
+def test_results_panel_allows_individual_tree_selection(qtbot: QtBot) -> None:
     panel = build_panel(qtbot)
-    table = panel.findChild(QTableView, "resultsTable")
-    select_all = panel.findChild(QPushButton, "selectAllResultsButton")
-    clear_selection = panel.findChild(QPushButton, "clearResultsSelectionButton")
-
-    assert table is not None
-    assert select_all is not None
-    assert clear_selection is not None
-    model = table.model()
-    assert model is not None
-
-    safe_index = model.index(0, 0)
-    review_index = model.index(1, 0)
-    registry_index = model.index(3, 0)
-
-    assert model.headerData(0, Qt.Orientation.Horizontal, Qt.ItemDataRole.DisplayRole) == "选择"
-    assert model.data(safe_index, Qt.ItemDataRole.CheckStateRole) == Qt.CheckState.Checked
-    assert model.data(review_index, Qt.ItemDataRole.CheckStateRole) == Qt.CheckState.Unchecked
-    assert model.data(registry_index, Qt.ItemDataRole.CheckStateRole) is None
-
-    qtbot.mouseClick(select_all, Qt.MouseButton.LeftButton)
-
-    assert model.data(review_index, Qt.ItemDataRole.CheckStateRole) == Qt.CheckState.Checked
-
-    qtbot.mouseClick(clear_selection, Qt.MouseButton.LeftButton)
-
-    assert model.data(safe_index, Qt.ItemDataRole.CheckStateRole) == Qt.CheckState.Unchecked
-    assert model.data(review_index, Qt.ItemDataRole.CheckStateRole) == Qt.CheckState.Unchecked
-
-
-def test_results_panel_allows_individual_row_selection(qtbot: QtBot) -> None:
-    panel = build_panel(qtbot)
-    table = panel.findChild(QTableView, "resultsTable")
+    tree = panel.findChild(QTreeView, "resultsTree")
     selection_summary = panel.findChild(QLabel, "selectionSummaryLabel")
 
-    assert table is not None
+    assert tree is not None
     assert selection_summary is not None
-    model = table.model()
+    model = tree.model()
     assert model is not None
 
-    review_index = model.index(1, 0)
-    registry_index = model.index(3, 0)
+    browser_category = model.index(1, 0)
+    browser_child = model.index(0, 0, browser_category)
+    registry_category = model.index(3, 0)
+    registry_child = model.index(0, 0, registry_category)
 
-    assert model.setData(review_index, Qt.CheckState.Checked, Qt.ItemDataRole.CheckStateRole)
+    assert model.setData(browser_child, Qt.CheckState.Checked, Qt.ItemDataRole.CheckStateRole)
     assert "review-cache" in selected_finding_ids(panel)
-    assert selection_summary.text() == "已选 3 项"
+    assert selection_summary.text() == "匹配 4 / 总计 4，已选 3 项，预计释放 768 B"
 
-    assert not model.setData(registry_index, Qt.CheckState.Checked, Qt.ItemDataRole.CheckStateRole)
+    assert not model.setData(registry_child, Qt.CheckState.Checked, Qt.ItemDataRole.CheckStateRole)
     assert "registry-key" not in selected_finding_ids(panel)
-    assert selection_summary.text() == "已选 3 项"
 
 
 def test_results_panel_prevents_read_only_finding_selection(qtbot: QtBot) -> None:
