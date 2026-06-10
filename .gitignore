@@ -16,6 +16,7 @@ dist/
 *.egg-info/
 
 # Runtime logs and local state
+.superpowers/
 logs/
 *.log
 *.tmp
