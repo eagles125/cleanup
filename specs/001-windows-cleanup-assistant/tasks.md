@@ -166,16 +166,16 @@
 
 ### 用户故事 5 测试
 
-- [ ] T069 [P] [US5] 在 tests/integration/test_plugin_extension.py 中编写示例扩展加载测试
-- [ ] T070 [P] [US5] 在 tests/unit/test_plugin_contract_docs.py 中编写插件契约文档测试
-- [ ] T071 [US5] 运行 US5 测试并确认实现前失败：uv run pytest tests/integration/test_plugin_extension.py tests/unit/test_plugin_contract_docs.py -v
+- [X] T069 [P] [US5] 在 tests/integration/test_plugin_extension.py 中编写示例扩展加载测试
+- [X] T070 [P] [US5] 在 tests/unit/test_plugin_contract_docs.py 中编写插件契约文档测试
+- [X] T071 [US5] 运行 US5 测试并确认实现前失败：uv run pytest tests/integration/test_plugin_extension.py tests/unit/test_plugin_contract_docs.py -v
 
 ### 用户故事 5 实现
 
-- [ ] T072 [US5] 在 src/cleanup_assistant/plugins/loader.py 中实现扩展发现路径支持
-- [ ] T073 [US5] 在 tests/fixtures/plugins/sample_cache_plugin.py 中添加示例安全缓存插件 fixture
-- [ ] T074 [US5] 在 docs/plugins.md 中记录插件作者规则
-- [ ] T075 [US5] 运行 US5 验证：uv run pytest tests/integration/test_plugin_extension.py tests/unit/test_plugin_contract_docs.py -v
+- [X] T072 [US5] 在 src/cleanup_assistant/plugins/loader.py 中实现扩展发现路径支持
+- [X] T073 [US5] 在 tests/fixtures/plugins/sample_cache_plugin.py 中添加示例安全缓存插件 fixture
+- [X] T074 [US5] 在 docs/plugins.md 中记录插件作者规则
+- [X] T075 [US5] 运行 US5 验证：uv run pytest tests/integration/test_plugin_extension.py tests/unit/test_plugin_contract_docs.py -v
 
 **检查点**：扩展路径可用，且不扩大插件权限。
 
