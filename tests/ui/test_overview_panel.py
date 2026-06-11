@@ -47,10 +47,10 @@ def test_overview_panel_emits_primary_action_signals(qtbot: QtBot) -> None:
     start_events: list[bool] = []
     cleanup_events: list[bool] = []
     panel.start_scan_requested.connect(lambda: start_events.append(True))
-    panel.run_cleanup_requested.connect(lambda: cleanup_events.append(True))
+    panel.review_results_requested.connect(lambda: cleanup_events.append(True))
 
     start_button = panel.findChild(QPushButton, "overviewStartScanButton")
-    cleanup_button = panel.findChild(QPushButton, "overviewRunCleanupButton")
+    cleanup_button = panel.findChild(QPushButton, "overviewReviewResultsButton")
 
     assert start_button is not None
     assert cleanup_button is not None
@@ -60,3 +60,4 @@ def test_overview_panel_emits_primary_action_signals(qtbot: QtBot) -> None:
 
     assert start_events == [True]
     assert cleanup_events == [True]
+    assert cleanup_button.text() == "查看结果并清理"

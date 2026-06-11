@@ -34,7 +34,7 @@ class OverviewPanel(QWidget):
     """Dashboard landing page with scan status and primary actions."""
 
     start_scan_requested = Signal()
-    run_cleanup_requested = Signal()
+    review_results_requested = Signal()
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -62,9 +62,9 @@ class OverviewPanel(QWidget):
         self.start_scan_button = QPushButton("开始扫描")
         self.start_scan_button.setObjectName("overviewStartScanButton")
         self.start_scan_button.clicked.connect(self.start_scan_requested)
-        self.run_cleanup_button = QPushButton("执行清理")
-        self.run_cleanup_button.setObjectName("overviewRunCleanupButton")
-        self.run_cleanup_button.clicked.connect(self.run_cleanup_requested)
+        self.review_results_button = QPushButton("查看结果并清理")
+        self.review_results_button.setObjectName("overviewReviewResultsButton")
+        self.review_results_button.clicked.connect(self.review_results_requested)
 
         self.category_summary_label = QLabel("暂无扫描结果。")
         self.category_summary_label.setObjectName("overviewCategorySummaryLabel")
@@ -132,7 +132,7 @@ class OverviewPanel(QWidget):
         action_box = QVBoxLayout()
         action_box.addStretch(1)
         action_box.addWidget(self.start_scan_button)
-        action_box.addWidget(self.run_cleanup_button)
+        action_box.addWidget(self.review_results_button)
         action_box.addStretch(1)
         hero_layout.addLayout(action_box)
         root.addWidget(hero)

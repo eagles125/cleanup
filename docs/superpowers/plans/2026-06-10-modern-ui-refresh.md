@@ -34,7 +34,7 @@ Expected: tests fail because the current window still uses `QTabWidget` and has 
 
 - [ ] **Step 1: Write tests for metrics and actions**
 
-Assert that `OverviewPanel` displays total bytes, finding count, selected count, review count, emits `start_scan_requested`, and emits `run_cleanup_requested`.
+Assert that `OverviewPanel` displays total bytes, finding count, selected count, review count, emits `start_scan_requested`, and emits `review_results_requested`.
 
 - [ ] **Step 2: Run tests and verify failure**
 
@@ -138,3 +138,35 @@ Run:
 git add -- docs/superpowers/specs/2026-06-10-modern-ui-refresh-design.md docs/superpowers/plans/2026-06-10-modern-ui-refresh.md src tests
 git commit -m "feat: modernize main window shell"
 ```
+
+### Task 7: Frameless ToDesk-Style Window Chrome
+
+**Files:**
+- Create: `src/cleanup_assistant/ui/window_chrome.py`
+- Modify: `src/cleanup_assistant/ui/main_window.py`
+- Modify: `src/cleanup_assistant/ui/overview_panel.py`
+- Modify: `src/cleanup_assistant/ui/theme.py`
+- Modify: `tests/ui/test_main_window_modern_shell.py`
+- Modify: `tests/ui/test_overview_panel.py`
+
+- [ ] **Step 1: Write failing tests**
+
+Add tests that verify the main window is frameless, exposes `windowTitleBar`, `minimizeWindowButton`, `maximizeWindowButton`, and `closeWindowButton`, maps resize edges through a pure hit-test helper, and shows `查看结果并清理` on the overview page instead of direct cleanup.
+
+- [ ] **Step 2: Implement `WindowTitleBar` and hit-test helper**
+
+Create a focused title bar widget with minimize, maximize/restore, and close signals. Add a pure `hit_test_resize_border(x, y, width, height, margin)` helper so resize behavior can be tested without Windows messages.
+
+- [ ] **Step 3: Wire frameless shell**
+
+Set `Qt.FramelessWindowHint`, wrap the modern shell in a rounded `QFrame`, apply `QGraphicsDropShadowEffect`, implement `nativeEvent` for `WM_NCHITTEST`, and connect title bar controls to window actions.
+
+- [ ] **Step 4: Change overview secondary action**
+
+Replace overview direct cleanup with `查看结果并清理`; clicking it switches to the scan/results page. Keep the real `执行清理` button only in the scan page.
+
+- [ ] **Step 5: Verify**
+
+Run: `uv run pytest tests/ui/test_main_window_modern_shell.py tests/ui/test_overview_panel.py -q`
+
+Expected: all tests pass.

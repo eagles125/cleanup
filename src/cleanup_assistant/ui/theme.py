@@ -8,14 +8,53 @@ def modern_theme_qss() -> str:
 
     return """
     QMainWindow {
-        background: #eef3f9;
+        background: transparent;
     }
     QWidget#modernRoot {
+        background: transparent;
+    }
+    QFrame#modernWindowFrame {
         background: #eef3f9;
+        border: 1px solid #d9e4f2;
+        border-radius: 16px;
+    }
+    QWidget#windowTitleBar {
+        background: #eef3f9;
+        border-top-left-radius: 16px;
+        border-top-right-radius: 16px;
+    }
+    QLabel#windowTitleLabel {
+        color: #172033;
+        font-size: 14px;
+        font-weight: 700;
+    }
+    QPushButton#minimizeWindowButton,
+    QPushButton#maximizeWindowButton,
+    QPushButton#closeWindowButton {
+        color: #475569;
+        background: transparent;
+        border: none;
+        border-radius: 8px;
+        font-size: 16px;
+        font-weight: 700;
+        padding: 0;
+    }
+    QPushButton#minimizeWindowButton:hover,
+    QPushButton#maximizeWindowButton:hover {
+        background: #dbe7f6;
+        color: #0f172a;
+    }
+    QPushButton#closeWindowButton:hover {
+        background: #ef4444;
+        color: #ffffff;
+    }
+    QWidget#modernBody {
+        background: transparent;
     }
     QFrame#modernSidebar {
         background: #101828;
         border: none;
+        border-bottom-left-radius: 16px;
     }
     QLabel#brandTitleLabel {
         color: #f8fafc;
@@ -102,7 +141,7 @@ def modern_theme_qss() -> str:
         font-size: 15px;
         font-weight: 700;
     }
-    QPushButton#overviewRunCleanupButton,
+    QPushButton#overviewReviewResultsButton,
     QPushButton#runCleanupButton,
     QPushButton#startScanButton {
         color: #ffffff;
@@ -113,10 +152,11 @@ def modern_theme_qss() -> str:
         padding: 6px 14px;
         font-weight: 700;
     }
-    QPushButton#overviewRunCleanupButton {
+    QPushButton#overviewReviewResultsButton {
         border-radius: 18px;
         min-width: 132px;
         min-height: 40px;
+        background: #2563eb;
     }
     QPushButton#startScanButton {
         background: #18a874;

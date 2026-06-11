@@ -2,15 +2,18 @@
 
 from __future__ import annotations
 
+import ctypes
 import os
 from collections.abc import Callable, Iterable
 from datetime import UTC, datetime
 from typing import Protocol
 
-from PySide6.QtCore import QThread, Signal
+from PySide6.QtCore import QEvent, QPoint, Qt, QThread, Signal
+from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
     QButtonGroup,
     QFrame,
+    QGraphicsDropShadowEffect,
     QHBoxLayout,
     QLabel,
     QMainWindow,
@@ -33,6 +36,12 @@ from cleanup_assistant.ui.overview_panel import OverviewPanel, OverviewSummary
 from cleanup_assistant.ui.results_panel import ResultsPanel
 from cleanup_assistant.ui.strategy_panel import StrategyPanel
 from cleanup_assistant.ui.theme import modern_theme_qss
+from cleanup_assistant.ui.window_chrome import (
+    HTCLIENT,
+    WM_NCHITTEST,
+    WindowTitleBar,
+    hit_test_resize_border,
+)
 from cleanup_assistant.ui.workers import CleanupWorker, ScanWorker
 
 BUILTIN_PLUGIN_MODULES = (
@@ -47,6 +56,20 @@ BUILTIN_PLUGIN_MODULES = (
     "cleanup_assistant.plugins.builtins.thumbnails",
     "cleanup_assistant.plugins.registry",
 )
+
+RESIZE_BORDER_MARGIN = 8
+
+
+class _NativeMessage(ctypes.Structure):
+    _fields_ = (
+        ("hwnd", ctypes.c_void_p),
+        ("message", ctypes.c_uint),
+        ("wParam", ctypes.c_size_t),
+        ("lParam", ctypes.c_ssize_t),
+        ("time", ctypes.c_uint),
+        ("pt_x", ctypes.c_long),
+        ("pt_y", ctypes.c_long),
+    )
 
 
 class ScanWorkerLike(Protocol):
@@ -129,6 +152,8 @@ class MainWindow(QMainWindow):
     ) -> None:
         super().__init__(parent)
         self.setWindowTitle("Windows 清理助手")
+        self.setWindowFlags(self.windowFlags() | Qt.WindowType.FramelessWindowHint)
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setStyleSheet(modern_theme_qss())
         self._save_strategy = save_strategy
         self._scan_worker_factory = scan_worker_factory or self._default_scan_worker
@@ -160,7 +185,11 @@ class MainWindow(QMainWindow):
         self.log_panel = LogPanel(store=self._log_store)
         self.overview_panel = OverviewPanel()
         self.overview_panel.start_scan_requested.connect(self.start_scan)
-        self.overview_panel.run_cleanup_requested.connect(self.run_cleanup)
+        self.overview_panel.review_results_requested.connect(self._show_scan_page)
+        self.title_bar = WindowTitleBar("Windows 清理助手")
+        self.title_bar.minimize_requested.connect(self.showMinimized)
+        self.title_bar.maximize_restore_requested.connect(self._toggle_maximized)
+        self.title_bar.close_requested.connect(self.close)
 
         self.page_stack = QStackedWidget()
         self.page_stack.setObjectName("mainPageStack")
@@ -421,17 +450,38 @@ class MainWindow(QMainWindow):
     def _build_modern_shell(self) -> QWidget:
         root = QWidget()
         root.setObjectName("modernRoot")
-        layout = QHBoxLayout(root)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(0)
-        layout.addWidget(self._build_sidebar())
+        root_layout = QVBoxLayout(root)
+        root_layout.setContentsMargins(12, 12, 12, 12)
+        root_layout.setSpacing(0)
+
+        frame = QFrame()
+        frame.setObjectName("modernWindowFrame")
+        shadow = QGraphicsDropShadowEffect(frame)
+        shadow.setBlurRadius(28)
+        shadow.setOffset(0, 10)
+        shadow.setColor(QColor(15, 23, 42, 70))
+        frame.setGraphicsEffect(shadow)
+
+        frame_layout = QVBoxLayout(frame)
+        frame_layout.setContentsMargins(0, 0, 0, 0)
+        frame_layout.setSpacing(0)
+        frame_layout.addWidget(self.title_bar)
+
+        body = QWidget()
+        body.setObjectName("modernBody")
+        body_layout = QHBoxLayout(body)
+        body_layout.setContentsMargins(0, 0, 0, 0)
+        body_layout.setSpacing(0)
+        body_layout.addWidget(self._build_sidebar())
 
         content = QWidget()
         content.setObjectName("modernContent")
         content_layout = QVBoxLayout(content)
         content_layout.setContentsMargins(22, 20, 22, 20)
         content_layout.addWidget(self.page_stack)
-        layout.addWidget(content, 1)
+        body_layout.addWidget(content, 1)
+        frame_layout.addWidget(body, 1)
+        root_layout.addWidget(frame)
         return root
 
     def _build_sidebar(self) -> QFrame:
@@ -467,18 +517,22 @@ class MainWindow(QMainWindow):
         return button
 
     def _connect_navigation(self) -> None:
-        self.overview_nav_button.clicked.connect(
-            lambda: self.page_stack.setCurrentWidget(self.overview_panel)
-        )
-        self.results_nav_button.clicked.connect(
-            lambda: self.page_stack.setCurrentWidget(self.scan_page)
-        )
+        self.overview_nav_button.clicked.connect(self._show_overview_page)
+        self.results_nav_button.clicked.connect(self._show_scan_page)
         self.strategy_nav_button.clicked.connect(
             lambda: self.page_stack.setCurrentWidget(self.strategy_panel)
         )
         self.log_nav_button.clicked.connect(
             lambda: self.page_stack.setCurrentWidget(self.log_panel)
         )
+
+    def _show_overview_page(self) -> None:
+        self.overview_nav_button.setChecked(True)
+        self.page_stack.setCurrentWidget(self.overview_panel)
+
+    def _show_scan_page(self) -> None:
+        self.results_nav_button.setChecked(True)
+        self.page_stack.setCurrentWidget(self.scan_page)
 
     def _refresh_sidebar_status(self) -> None:
         strategy = self.strategy_panel.strategy()
@@ -514,6 +568,40 @@ class MainWindow(QMainWindow):
             f"释放 {latest.bytes_freed} 字节。"
         )
 
+    def _toggle_maximized(self) -> None:
+        if self.isMaximized():
+            self.showNormal()
+            self.title_bar.set_maximized(False)
+            return
+        self.showMaximized()
+        self.title_bar.set_maximized(True)
+
+    def changeEvent(self, event: QEvent) -> None:  # noqa: N802
+        if event.type() == QEvent.Type.WindowStateChange:
+            self.title_bar.set_maximized(self.isMaximized())
+        super().changeEvent(event)
+
+    def nativeEvent(self, event_type: bytes | str, message: int) -> tuple[bool, int]:  # noqa: N802
+        if event_type not in (b"windows_generic_MSG", "windows_generic_MSG"):
+            return super().nativeEvent(event_type, message)
+        native_message = _NativeMessage.from_address(int(message))
+        if native_message.message != WM_NCHITTEST or self.isMaximized():
+            return super().nativeEvent(event_type, message)
+
+        x = _signed_low_word(native_message.lParam)
+        y = _signed_high_word(native_message.lParam)
+        local = self.mapFromGlobal(QPoint(x, y))
+        hit = hit_test_resize_border(
+            local.x(),
+            local.y(),
+            self.width(),
+            self.height(),
+            RESIZE_BORDER_MARGIN,
+        )
+        if hit == HTCLIENT:
+            return super().nativeEvent(event_type, message)
+        return True, hit
+
 
 def build_main_window(store: JsonStrategyStore) -> MainWindow:
     """Load the strategy and create the main window wired to the store."""
@@ -524,3 +612,13 @@ def build_main_window(store: JsonStrategyStore) -> MainWindow:
         save_strategy=store.save,
         initial_status="；".join(report.warnings) if report.warnings else None,
     )
+
+
+def _signed_low_word(value: int) -> int:
+    word = value & 0xFFFF
+    return word - 0x10000 if word & 0x8000 else word
+
+
+def _signed_high_word(value: int) -> int:
+    word = (value >> 16) & 0xFFFF
+    return word - 0x10000 if word & 0x8000 else word

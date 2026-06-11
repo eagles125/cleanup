@@ -7,6 +7,13 @@ from pytestqt.qtbot import QtBot
 
 from cleanup_assistant.core.models import CleanupStrategy, SafetyLevel
 from cleanup_assistant.ui.main_window import MainWindow
+from cleanup_assistant.ui.window_chrome import (
+    HTBOTTOMRIGHT,
+    HTCLIENT,
+    HTLEFT,
+    HTTOP,
+    hit_test_resize_border,
+)
 
 pytestmark = pytest.mark.ui
 
@@ -77,13 +84,43 @@ def test_overview_primary_actions_reuse_scan_and_cleanup_buttons(qtbot: QtBot) -
     qtbot.addWidget(window)
 
     overview_scan = window.findChild(QPushButton, "overviewStartScanButton")
-    overview_cleanup = window.findChild(QPushButton, "overviewRunCleanupButton")
+    overview_review = window.findChild(QPushButton, "overviewReviewResultsButton")
     start_scan = window.findChild(QPushButton, "startScanButton")
     run_cleanup = window.findChild(QPushButton, "runCleanupButton")
 
     assert overview_scan is not None
-    assert overview_cleanup is not None
+    assert overview_review is not None
     assert start_scan is not None
     assert run_cleanup is not None
     assert overview_scan.text() == "开始扫描"
-    assert overview_cleanup.text() == "执行清理"
+    assert overview_review.text() == "查看结果并清理"
+
+    qtbot.mouseClick(overview_review, Qt.MouseButton.LeftButton)
+    assert window.page_stack.currentWidget() is window.scan_page
+
+
+def test_main_window_uses_frameless_custom_title_bar(qtbot: QtBot) -> None:
+    window = MainWindow(default_strategy())
+    qtbot.addWidget(window)
+
+    title_bar = window.findChild(QLabel, "windowTitleLabel")
+    minimize = window.findChild(QPushButton, "minimizeWindowButton")
+    maximize = window.findChild(QPushButton, "maximizeWindowButton")
+    close = window.findChild(QPushButton, "closeWindowButton")
+
+    assert bool(window.windowFlags() & Qt.WindowType.FramelessWindowHint)
+    assert title_bar is not None
+    assert title_bar.text() == "Windows 清理助手"
+    assert minimize is not None
+    assert maximize is not None
+    assert close is not None
+    assert minimize.text() == "−"
+    assert maximize.text() == "□"
+    assert close.text() == "×"
+
+
+def test_resize_hit_test_helper_maps_window_edges() -> None:
+    assert hit_test_resize_border(2, 100, 800, 600, 8) == HTLEFT
+    assert hit_test_resize_border(400, 2, 800, 600, 8) == HTTOP
+    assert hit_test_resize_border(797, 597, 800, 600, 8) == HTBOTTOMRIGHT
+    assert hit_test_resize_border(400, 300, 800, 600, 8) == HTCLIENT
